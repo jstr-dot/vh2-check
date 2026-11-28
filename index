@@ -1,0 +1,632 @@
+<title>Quality & Output Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: near-black terminal look. Slim header row with identity and PH clock. Left, a narrow Input panel (JSON, settings). Right, a Readouts panel on a 12-column grid: a gauge card for valid hours beside Required and Est. Finish, a target bar, then output, rate, accuracy, seeds. Single committed look. */
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0b;
+    --panel: #121413;
+    --card: #181b1a;
+    --field: #0e1010;
+    --code: #070808;
+    --line: #262a28;
+    --line-2: #343936;
+    --text: #dfe3e0;
+    --muted: #7c847f;
+    --dim: #4f5652;
+    --orange: #ffb347;
+    --orange-bg: rgba(255, 179, 71, .1);
+    --green: #5ef2a0;
+    --green-bg: rgba(94, 242, 160, .1);
+    --amber: #ffd45e;
+    --amber-bg: rgba(255, 212, 94, .1);
+    --red: #ff6b6b;
+    --red-bg: rgba(255, 107, 107, .14);
+    --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.4;
+    padding-block: 22px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button, input, textarea { font-family: inherit; }
+
+  .app { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding-inline: 4px; }
+  .id { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+  .brand .sub { color: var(--muted); font-weight: 500; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(255, 179, 71, .7); }
+  .kv { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .kv b { color: var(--text); font-weight: 600; margin-left: 4px; }
+  .clock {
+    font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--orange);
+    border: 1px solid rgba(255, 179, 71, .5); background: var(--orange-bg); border-radius: 6px; padding: 7px 14px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+
+  /* Panels */
+  .cols { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 52px; }
+  .eyebrow { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .panel-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+  .btn {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
+    background: var(--card); color: var(--text); border: 1px solid var(--line-2); border-radius: 5px; padding: 9px 14px;
+    transition: border-color .15s, background-color .15s;
+  }
+  .btn:hover { border-color: var(--muted); background: #202423; }
+  .btn-orange { background: var(--orange); color: #1b1304; border-color: var(--orange); }
+  .btn-orange:hover { background: #ffc470; border-color: #ffc470; }
+  .btn:focus-visible, .copy:focus-visible, .browse:focus-visible, .live:focus-visible, input:focus-visible, textarea:focus-visible, .card:focus-visible {
+    outline: 2px solid var(--orange); outline-offset: 2px;
+  }
+
+  .drop { border: 1px dashed var(--line-2); border-radius: 6px; padding: 11px 12px; font-size: 11px; color: var(--muted); }
+  .drop.over { border-style: solid; border-color: var(--orange); background: var(--orange-bg); }
+  .browse { font: inherit; color: var(--orange); background: none; border: 0; padding: 0; margin-left: 4px; text-decoration: underline; cursor: pointer; }
+
+  .code { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--code); }
+  .code-head { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 10px; color: var(--dim); border-bottom: 1px solid var(--line); }
+  .json-textarea {
+    display: block; width: 100%; height: 168px; min-height: 100px; resize: vertical; border: 0; border-radius: 0;
+    padding: 10px; background: var(--code); color: #cfe9d9; font-size: 11px; line-height: 1.55; tab-size: 2;
+  }
+  .json-textarea::placeholder { color: var(--dim); }
+  .json-textarea:focus-visible { outline-offset: -2px; }
+  .status { font-size: 11px; color: var(--green); overflow-wrap: anywhere; }
+  .status.error { color: var(--red); }
+  .status.idle { color: var(--muted); }
+
+  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; background: var(--card); overflow: hidden; }
+  .setting { padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border-bottom: 1px solid var(--line); }
+  .setting:nth-child(n+5) { border-bottom: 0; }
+  .setting label { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .setting input {
+    width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text);
+    font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+  .setting input:focus-visible { outline-offset: 4px; border-radius: 3px; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .live {
+    font-size: 8.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+    padding: 1px 7px; border-radius: 4px; background: transparent; color: var(--muted); border: 1px solid var(--line-2);
+  }
+  .live.is-live { color: var(--green); border-color: rgba(94, 242, 160, .5); background: var(--green-bg); }
+  .live.is-live::before { content: "\25CF\00a0"; font-size: 7px; vertical-align: 1px; }
+  .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+
+  /* Readouts */
+  .chip { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); }
+  .chip.s-good { color: var(--green); border-color: rgba(94, 242, 160, .5); background: var(--green-bg); }
+  .chip.s-bad { color: var(--red); border-color: rgba(255, 107, 107, .5); background: var(--red-bg); }
+  .head-tools { display: flex; align-items: center; gap: 10px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0;
+    display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative;
+    transition: border-color .15s;
+  }
+  .card:hover { border-color: var(--line-2); }
+  .card.active, .card.active:hover { border-color: var(--orange); }
+  .card-title { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+  .copy {
+    font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+    color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 3px; padding: 2px 6px;
+    opacity: 0; transition: opacity .15s;
+  }
+  .card:hover .copy, .card:focus-within .copy, .card.active .copy, .copy:focus-visible { opacity: 1; }
+  @media (hover: none) { .copy { opacity: 1; } }
+  .copy:hover { color: var(--text); border-color: var(--muted); }
+  .copy.done { color: var(--green); border-color: var(--green); opacity: 1; }
+  .val { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .val-row { display: flex; align-items: baseline; gap: 2px; margin-top: auto; padding-top: 10px; }
+
+  .g-hero { grid-column: 1 / span 4; grid-row: 1 / span 2; align-items: stretch; padding-bottom: 18px; }
+  .g-req { grid-column: 5 / span 4; }
+  .g-fin { grid-column: 9 / span 4; }
+  .g-bar { grid-column: 5 / span 8; align-self: end; padding-bottom: 4px; }
+  .g-out { grid-column: span 3; }
+  .g-rate { grid-column: span 3; }
+  .g-acc { grid-column: span 6; }
+  .g-cor { grid-column: span 3; }
+  .g-tot { grid-column: span 3; }
+
+  .gauge { position: relative; width: 100%; max-width: 270px; margin: 4px auto 0; aspect-ratio: 1; }
+  .gauge svg { display: block; width: 100%; height: 100%; }
+  .gauge .track { fill: none; stroke: #232826; stroke-width: 12; stroke-linecap: round; }
+  .gauge .arc { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 179, 71, .35)); transition: stroke-dasharray .5s ease; }
+  .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+  .gauge-num { font-size: clamp(30px, 5.2vw, 40px); font-weight: 500; color: var(--orange); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .gauge-sub { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+  .g-req .val, .g-fin .val { font-size: 34px; }
+  .bar { height: 6px; background: #20241f; border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #8a5a14, var(--orange)); transition: width .5s ease; }
+  .bar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 8px; }
+
+  .badge { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
+  .badge-good { color: var(--green); background: var(--green-bg); border: 1px solid rgba(94, 242, 160, .4); }
+  .badge-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(255, 212, 94, .4); }
+  .badge-bad { color: var(--red); background: var(--red-bg); border: 1px solid rgba(255, 107, 107, .4); }
+
+  .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .meter { position: relative; height: 6px; background: #20241f; border-radius: 3px; margin-top: 4px; }
+  .meter-fill { height: 100%; width: 0; border-radius: 3px; transition: width .5s ease; }
+  .meter-fill.good { background: var(--green); }
+  .meter-fill.warn { background: var(--amber); }
+  .meter-fill.bad { background: var(--red); }
+  .meter-mark { position: absolute; top: -4px; bottom: -4px; left: 95%; width: 2px; background: var(--text); }
+  .meter-labels { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: 6px; padding-right: 2%; }
+
+  .foot { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding-inline: 4px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+  .toast {
+    position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100% - 40px);
+    background: var(--text); color: #0b0c0c; border-radius: 6px; padding: 10px 14px;
+    font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transform: translateY(8px);
+    transition: opacity .2s, transform .2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .readouts { order: -1; }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
+    .g-hero { grid-column: 1 / -1; grid-row: auto; }
+    .g-req, .g-fin { grid-column: span 1; }
+    .g-bar { grid-column: 1 / -1; }
+    .g-out, .g-rate, .g-cor, .g-tot { grid-column: span 1; }
+    .g-acc { grid-column: 1 / -1; }
+    .val { font-size: 26px; }
+    .g-req .val, .g-fin .val { font-size: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="id">
+      <div class="brand"><span class="dot"></span><span>VH Checker <span class="sub">/ Output Board</span></span></div>
+      <span class="kv">Group<b id="meta-group">82529513777</b></span>
+      <span class="kv">Date<b id="meta-date">2026-11-28~2026-11-28</b></span>
+    </div>
+    <div class="clock" id="ph-clock">PH 00:00:00</div>
+  </header>
+
+  <div class="cols">
+    <!-- Input -->
+    <section class="panel" aria-labelledby="h-input">
+      <div class="panel-head">
+        <span class="eyebrow" id="h-input">Input</span>
+        <button class="btn" id="btn-sample" type="button">Example</button>
+      </div>
+      <div class="panel-body">
+        <div class="drop" id="drop">Drop .json / .txt or<button class="browse" id="btn-browse" type="button">browse</button>
+          <input type="file" id="file-input" accept=".json,.txt,application/json,text/plain" hidden>
+        </div>
+
+        <div class="code">
+          <div class="code-head"><span>response.json</span><span>auto-parse</span></div>
+          <textarea id="json-input" class="json-textarea" spellcheck="false" aria-label="Response JSON" placeholder="Paste the complete JSON here..."></textarea>
+        </div>
+        <div class="status" id="json-status">&rsaquo; Auto-parse active. Paste JSON anytime.</div>
+
+        <div class="settings">
+          <div class="setting"><label for="in-output">Output</label><input type="number" id="in-output" value="1278" min="0"></div>
+          <div class="setting"><label for="in-valid">Valid hrs</label><input type="number" id="in-valid" value="5.5125" step="0.0001" min="0"></div>
+          <div class="setting"><label for="in-target">Target hrs</label><input type="number" id="in-target" value="7.5" step="0.1" min="0"></div>
+          <div class="setting">
+            <div class="label-row"><label for="in-now">Time (PH)</label><button class="live is-live" id="btn-live" type="button" title="Follow Philippine time (UTC+8)">Live</button></div>
+            <input type="time" id="in-now" value="07:22">
+          </div>
+          <div class="setting"><label for="in-correct">Correct seed</label><input type="number" id="in-correct" value="40" min="0"></div>
+          <div class="setting"><label for="in-total">Seed count</label><input type="number" id="in-total" value="45" min="0"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-orange" id="btn-parse" type="button">Scan JSON</button>
+          <button class="btn" id="btn-clear" type="button">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Readouts -->
+    <section class="panel readouts" aria-labelledby="h-read">
+      <div class="panel-head">
+        <span class="eyebrow" id="h-read">Readouts</span>
+        <div class="head-tools">
+          <span class="chip s-good" id="chip-status">Scanned</span>
+          <button class="btn" id="btn-copy-all" type="button">Copy all</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card g-hero active" tabindex="0">
+          <div class="card-head"><span class="card-title">Valid hours</span><button class="copy" type="button" data-copy="val-valid" data-name="Valid hours">Copy</button></div>
+          <div class="gauge">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="track" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 100 100)"/>
+              <circle class="arc" id="gauge-arc" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 100 100)"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-num" id="val-valid">5.5125</div>
+              <div class="gauge-sub" id="gauge-sub">74% of 7.5 h</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card g-req" tabindex="0">
+          <div class="card-head"><span class="card-title">Required</span><button class="copy" type="button" data-copy="val-required" data-name="Required hours">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-required">01:59</div></div>
+        </div>
+        <div class="card g-fin" tabindex="0">
+          <div class="card-head"><span class="card-title">Est. finish</span><button class="copy" type="button" data-copy="val-finished" data-name="Est. finish">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-finished">9:15 AM</div></div>
+        </div>
+
+        <div class="g-bar">
+          <div class="bar" role="progressbar" id="progress-track" aria-label="Valid hours toward target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill" id="bar-fill"></div></div>
+          <div class="bar-meta"><span id="progress-left">0 h done</span><span class="badge badge-bad" id="badge-pct">0% of target</span><span id="progress-right">Target 7.5 h</span></div>
+        </div>
+
+        <div class="card g-out" tabindex="0">
+          <div class="card-head"><span class="card-title">Output</span><button class="copy" type="button" data-copy="val-output" data-name="Output">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-output">1278</div></div>
+        </div>
+        <div class="card g-rate" tabindex="0">
+          <div class="card-head"><span class="card-title">Rate</span><button class="copy" type="button" data-copy="val-rate" data-name="Rate">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-rate">231.8</div><span class="unit">/hr</span></div>
+        </div>
+        <div class="card g-acc" tabindex="0">
+          <div class="card-head"><span class="card-title">Seed accuracy</span><button class="copy" type="button" data-copy="val-accuracy" data-name="Seed accuracy">Copy</button></div>
+          <div class="acc-top"><div class="val" id="val-accuracy">88.89%</div><span class="badge badge-bad" id="badge-acc">Below target</span></div>
+          <div class="meter"><div class="meter-fill bad" id="acc-fill"></div><div class="meter-mark"></div></div>
+          <div class="meter-labels"><span>0</span><span>pass 95%</span></div>
+        </div>
+
+        <div class="card g-cor" tabindex="0">
+          <div class="card-head"><span class="card-title">Correct seed</span><button class="copy" type="button" data-copy="val-correct" data-name="Correct seed">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-correct">40</div></div>
+        </div>
+        <div class="card g-tot" tabindex="0">
+          <div class="card-head"><span class="card-title">Seed count</span><button class="copy" type="button" data-copy="val-total" data-name="Seed count">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-total">45</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>PH time · UTC+8</span>
+    <span>Valid hours = output ÷ hourly rate</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard!</div>
+
+<script>
+  var SAMPLE_JSON = {
+    result: {
+      curPageList: [
+        {
+          date: "2026-11-28~2026-11-28",
+          groupId: 82529513777,
+          markedSeedCount: 45,
+          markedDataCountHour: 231.8367,
+          markedDataCount: 1278,
+          markedSeedAccuracyCount: 40
+        }
+      ],
+      summaryData: {
+        markedSeedCount: 45,
+        markedDataCountHour: 231.8367,
+        markedDataCount: 1278
+      }
+    },
+    success: true,
+    errorCode: 1000000
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var parseTimer = null;
+  var toastTimer = null;
+
+  function showToast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  function fallbackCopy(text, onSuccess) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) { if (onSuccess) onSuccess(); }
+    else { showToast('Select and copy manually: ' + text); }
+  }
+
+  function copyText(text, onSuccess) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(function () { fallbackCopy(text, onSuccess); });
+    } else {
+      fallbackCopy(text, onSuccess);
+    }
+  }
+
+  function selectCard(card) {
+    document.querySelectorAll('.card').forEach(function (c) { c.classList.remove('active'); });
+    card.classList.add('active');
+  }
+
+  function copyAllReport() {
+    var summary = [
+      'CURRENT OUTPUT: ' + $('val-output').textContent,
+      'VALID HOURS: ' + $('val-valid').textContent,
+      'REQUIRED HOURS: ' + $('val-required').textContent,
+      'EST. TIME FINISHED: ' + $('val-finished').textContent,
+      'CORRECT SEED: ' + $('val-correct').textContent,
+      'SEED COUNT: ' + $('val-total').textContent,
+      'SEED ACCURACY: ' + $('val-accuracy').textContent
+    ].join('\n');
+    copyText(summary, function () { showToast('Copied full summary to clipboard!'); });
+  }
+
+  function setStatus(cls, msg) {
+    var el = $('json-status');
+    el.className = 'status' + (cls ? ' ' + cls : '');
+    el.textContent = '› ' + msg;
+  }
+
+  function setChip(text, state) {
+    var c = $('chip-status');
+    c.textContent = text;
+    c.className = 'chip' + (state ? ' s-' + state : '');
+  }
+
+  function applyJson(showNotify) {
+    var raw = $('json-input').value.trim();
+    if (!raw) { setStatus('idle', 'Waiting for JSON paste...'); setChip('Idle', ''); return; }
+    try {
+      var parsed = JSON.parse(raw);
+      var row =
+        (parsed && parsed.result && Array.isArray(parsed.result.curPageList) && parsed.result.curPageList[0]) ||
+        (parsed && parsed.result && parsed.result.summaryData) ||
+        parsed;
+      if (!row || typeof row !== 'object') throw new Error('Could not find metric fields in JSON.');
+
+      var output = Number(row.markedDataCount != null ? row.markedDataCount : 0);
+      var hourlyRate = Number(row.markedDataCountHour != null ? row.markedDataCountHour : 0);
+      var validHours = hourlyRate > 0 ? (output / hourlyRate) : Number(row.validHours != null ? row.validHours : 0);
+      var correctSeed = Number(row.markedSeedAccuracyCount != null ? row.markedSeedAccuracyCount : 0);
+      var seedCount = Number(row.markedSeedCount != null ? row.markedSeedCount : 0);
+
+      $('in-output').value = output;
+      $('in-valid').value = Number(validHours.toFixed(4));
+      $('in-correct').value = correctSeed;
+      $('in-total').value = seedCount;
+
+      $('meta-group').textContent = row.groupId ? String(row.groupId) : 'Custom';
+      $('meta-date').textContent = row.date ? String(row.date) : '--';
+
+      recalculate();
+      setStatus('', 'Auto-updated from JSON.');
+      setChip('Scanned', 'good');
+      if (showNotify) showToast('Updated from JSON');
+    } catch (err) {
+      if (showNotify || raw.slice(-1) === '}') {
+        setStatus('error', 'Waiting for valid JSON: ' + err.message);
+        setChip('Error', 'bad');
+      }
+    }
+  }
+
+  function scheduleParse(ms) {
+    clearTimeout(parseTimer);
+    parseTimer = setTimeout(function () { applyJson(false); }, ms);
+  }
+
+  function fmtHours(n) { return n.toFixed(4).replace(/\.?0+$/, ''); }
+
+  function recalculate() {
+    var output = parseFloat($('in-output').value) || 0;
+    var validHrs = parseFloat($('in-valid').value) || 0;
+    var targetHrs = parseFloat($('in-target').value) || 0;
+    var nowTime = $('in-now').value || '12:00';
+    var correctSeed = parseFloat($('in-correct').value) || 0;
+    var totalSeed = parseFloat($('in-total').value) || 0;
+
+    $('val-output').textContent = output;
+    $('val-rate').textContent = validHrs > 0 ? (output / validHrs).toFixed(1) : '0.0';
+    $('val-valid').textContent = fmtHours(validHrs);
+
+    var pct = targetHrs > 0 ? Math.min(100, (validHrs / targetHrs) * 100) : 0;
+    $('bar-fill').style.width = pct + '%';
+    $('gauge-arc').setAttribute('stroke-dasharray', (75 * pct / 100) + ' 100');
+    $('gauge-arc').style.opacity = pct > 0 ? 1 : 0;
+    $('gauge-sub').textContent = Math.round(pct) + '% of ' + fmtHours(targetHrs) + ' h';
+    $('progress-track').setAttribute('aria-valuenow', Math.round(pct));
+    $('progress-left').textContent = fmtHours(validHrs) + ' h done';
+    $('progress-right').textContent = 'Target ' + fmtHours(targetHrs) + ' h';
+    var pb = $('badge-pct');
+    pb.textContent = pct.toFixed(1) + '% of target';
+    pb.className = 'badge ' + (pct >= 100 ? 'badge-good' : pct >= 75 ? 'badge-warn' : 'badge-bad');
+
+    var remainingHrs = Math.max(0, targetHrs - validHrs);
+    var remMins = Math.round(remainingHrs * 60);
+    $('val-required').textContent =
+      String(Math.floor(remMins / 60)).padStart(2, '0') + ':' + String(remMins % 60).padStart(2, '0');
+
+    var parts = nowTime.split(':').map(Number);
+    var finish = (parts[0] * 60 + parts[1] + remMins) % (24 * 60);
+    var h24 = Math.floor(finish / 60);
+    var h12 = h24 % 12 || 12;
+    $('val-finished').textContent = h12 + ':' + String(finish % 60).padStart(2, '0') + ' ' + (h24 >= 12 ? 'PM' : 'AM');
+
+    $('val-correct').textContent = correctSeed;
+    $('val-total').textContent = totalSeed;
+
+    var acc = totalSeed > 0 ? (correctSeed / totalSeed) * 100 : 0;
+    $('val-accuracy').textContent = acc.toFixed(2) + '%';
+
+    var b = $('badge-acc');
+    var state;
+    if (totalSeed === 0) { b.className = 'badge badge-warn'; b.textContent = 'No seeds'; state = 'warn'; }
+    else if (acc >= 95) { b.className = 'badge badge-good'; b.textContent = 'Passing (≥95%)'; state = 'good'; }
+    else if (acc >= 90) { b.className = 'badge badge-warn'; b.textContent = 'Watch (<95%)'; state = 'warn'; }
+    else { b.className = 'badge badge-bad'; b.textContent = 'Below target'; state = 'bad'; }
+    var af = $('acc-fill');
+    af.style.width = Math.min(100, acc) + '%';
+    af.className = 'meter-fill ' + state;
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      $('json-input').value = String(r.result || '');
+      applyJson(true);
+    };
+    r.onerror = function () {
+      setStatus('error', 'Could not read that file.');
+      setChip('Error', 'bad');
+    };
+    r.readAsText(file);
+  }
+
+  // Wiring
+  ['in-output', 'in-valid', 'in-target', 'in-correct', 'in-total'].forEach(function (id) {
+    $(id).addEventListener('input', recalculate);
+  });
+  $('json-input').addEventListener('paste', function () { scheduleParse(10); });
+  $('json-input').addEventListener('input', function () { scheduleParse(120); });
+  $('btn-parse').addEventListener('click', function () { applyJson(true); });
+  $('btn-sample').addEventListener('click', function () {
+    $('json-input').value = JSON.stringify(SAMPLE_JSON, null, 4);
+    applyJson(true);
+  });
+  $('btn-clear').addEventListener('click', function () {
+    clearTimeout(parseTimer);
+    $('json-input').value = '';
+    setStatus('idle', 'Box cleared. Paste JSON anytime to auto-update.');
+    setChip('Idle', '');
+  });
+  $('btn-copy-all').addEventListener('click', copyAllReport);
+
+  $('btn-browse').addEventListener('click', function () { $('file-input').click(); });
+  $('file-input').addEventListener('change', function (e) {
+    loadFile(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    loadFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+
+  document.querySelectorAll('.card').forEach(function (card) {
+    card.addEventListener('click', function () { selectCard(card); });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target !== card) return;
+        e.preventDefault();
+        selectCard(card);
+      }
+    });
+  });
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var val = $(btn.getAttribute('data-copy')).textContent;
+      var name = btn.getAttribute('data-name');
+      copyText(val, function () {
+        btn.textContent = 'Copied';
+        btn.classList.add('done');
+        showToast('Copied ' + name + ': ' + val);
+        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1400);
+      });
+    });
+  });
+
+  // Live Philippine time (UTC+8, no daylight saving), independent of the device's time zone.
+  var live = true;
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function phParts() {
+    var d = new Date();
+    var ph = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + 8 * 3600000);
+    return { h: ph.getHours(), m: ph.getMinutes(), s: ph.getSeconds() };
+  }
+  function phTime() { var p = phParts(); return pad(p.h) + ':' + pad(p.m); }
+
+  function updateLiveUi() {
+    var b = $('btn-live');
+    b.classList.toggle('is-live', live);
+    b.textContent = live ? 'Live' : 'Resume';
+  }
+
+  function tick() {
+    var p = phParts();
+    $('ph-clock').textContent = 'PH ' + pad(p.h) + ':' + pad(p.m) + ':' + pad(p.s);
+    if (!live) return;
+    var v = pad(p.h) + ':' + pad(p.m);
+    if ($('in-now').value !== v) {
+      $('in-now').value = v;
+      recalculate();
+    }
+  }
+
+  $('in-now').addEventListener('input', function () {
+    live = false;
+    updateLiveUi();
+    recalculate();
+  });
+  $('btn-live').addEventListener('click', function () {
+    live = true;
+    updateLiveUi();
+    tick();
+  });
+
+  $('in-now').value = phTime();
+  tick();
+  setInterval(tick, 1000);
+
+  $('json-input').value = JSON.stringify(SAMPLE_JSON, null, 4);
+  applyJson(false);
+</script>
