@@ -135,6 +135,8 @@
   .copy:hover { color: var(--text); border-color: var(--muted); }
   .copy.done { color: var(--green); border-color: var(--green); opacity: 1; }
   .val { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .val.err-bad { color: var(--red); }
+  .val.err-good { color: var(--green); }
   .unit { font-size: 11px; color: var(--muted); margin-left: 4px; }
   .val-row { display: flex; align-items: baseline; gap: 2px; margin-top: auto; padding-top: 10px; }
 
@@ -145,8 +147,9 @@
   .g-out { grid-column: span 3; }
   .g-rate { grid-column: span 3; }
   .g-acc { grid-column: span 6; }
-  .g-cor { grid-column: span 3; }
-  .g-tot { grid-column: span 3; }
+  .g-tot { grid-column: span 4; }
+  .g-cor { grid-column: span 4; }
+  .g-err { grid-column: span 4; }
 
   .gauge { position: relative; width: 100%; max-width: 270px; margin: 4px auto 0; aspect-ratio: 1; }
   .gauge svg { display: block; width: 100%; height: 100%; }
@@ -196,7 +199,8 @@
     .g-hero { grid-column: 1 / -1; grid-row: auto; }
     .g-req, .g-fin { grid-column: span 1; }
     .g-bar { grid-column: 1 / -1; }
-    .g-out, .g-rate, .g-cor, .g-tot { grid-column: span 1; }
+    .g-out, .g-rate, .g-tot, .g-cor { grid-column: span 1; }
+    .g-err { grid-column: 1 / -1; }
     .g-acc { grid-column: 1 / -1; }
     .val { font-size: 26px; }
     .g-req .val, .g-fin .val { font-size: 26px; }
@@ -242,8 +246,8 @@
             <div class="label-row"><label for="in-now">Time (PH)</label><button class="live is-live" id="btn-live" type="button" title="Follow Philippine time (UTC+8)">Live</button></div>
             <input type="time" id="in-now" value="07:22">
           </div>
-          <div class="setting"><label for="in-correct">Correct seed</label><input type="number" id="in-correct" value="40" min="0"></div>
           <div class="setting"><label for="in-total">Seed count</label><input type="number" id="in-total" value="45" min="0"></div>
+          <div class="setting"><label for="in-correct">Correct seed</label><input type="number" id="in-correct" value="40" min="0"></div>
         </div>
 
         <div class="actions">
@@ -307,13 +311,17 @@
           <div class="meter-labels"><span>0</span><span>pass 95%</span></div>
         </div>
 
+        <div class="card g-tot" tabindex="0">
+          <div class="card-head"><span class="card-title">Seed count</span><button class="copy" type="button" data-copy="val-total" data-name="Seed count">Copy</button></div>
+          <div class="val-row"><div class="val" id="val-total">45</div></div>
+        </div>
         <div class="card g-cor" tabindex="0">
           <div class="card-head"><span class="card-title">Correct seed</span><button class="copy" type="button" data-copy="val-correct" data-name="Correct seed">Copy</button></div>
           <div class="val-row"><div class="val" id="val-correct">40</div></div>
         </div>
-        <div class="card g-tot" tabindex="0">
-          <div class="card-head"><span class="card-title">Seed count</span><button class="copy" type="button" data-copy="val-total" data-name="Seed count">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-total">45</div></div>
+        <div class="card g-err" tabindex="0">
+          <div class="card-head"><span class="card-title">Error count</span><button class="copy" type="button" data-copy="val-error" data-name="Error count">Copy</button></div>
+          <div class="val-row"><div class="val err-bad" id="val-error">5</div></div>
         </div>
       </div>
     </section>
@@ -321,7 +329,7 @@
 
   <footer class="foot">
     <span>PH time · UTC+8</span>
-    <span>Valid hours = output ÷ hourly rate</span>
+    <span>Valid hours = output ÷ hourly rate · Errors = seed count − correct seed</span>
   </footer>
 </div>
 
@@ -397,8 +405,9 @@
       'VALID HOURS: ' + $('val-valid').textContent,
       'REQUIRED HOURS: ' + $('val-required').textContent,
       'EST. TIME FINISHED: ' + $('val-finished').textContent,
-      'CORRECT SEED: ' + $('val-correct').textContent,
       'SEED COUNT: ' + $('val-total').textContent,
+      'CORRECT SEED: ' + $('val-correct').textContent,
+      'ERROR COUNT: ' + $('val-error').textContent,
       'SEED ACCURACY: ' + $('val-accuracy').textContent
     ].join('\n');
     copyText(summary, function () { showToast('Copied full summary to clipboard!'); });
@@ -495,8 +504,13 @@
     var h12 = h24 % 12 || 12;
     $('val-finished').textContent = h12 + ':' + String(finish % 60).padStart(2, '0') + ' ' + (h24 >= 12 ? 'PM' : 'AM');
 
-    $('val-correct').textContent = correctSeed;
     $('val-total').textContent = totalSeed;
+    $('val-correct').textContent = correctSeed;
+
+    var errorCount = Math.max(0, totalSeed - correctSeed);
+    var ev = $('val-error');
+    ev.textContent = errorCount;
+    ev.className = 'val ' + (errorCount > 0 ? 'err-bad' : 'err-good');
 
     var acc = totalSeed > 0 ? (correctSeed / totalSeed) * 100 : 0;
     $('val-accuracy').textContent = acc.toFixed(2) + '%';
