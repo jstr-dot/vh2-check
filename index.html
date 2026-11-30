@@ -16,14 +16,33 @@
     --muted: #7c847f;
     --dim: #4f5652;
     --orange: #ffb347;
-    --orange-bg: rgba(255, 179, 71, .1);
+    --orange-bg: rgba(var(--accent-rgb), .1);
     --green: #5ef2a0;
-    --green-bg: rgba(94, 242, 160, .1);
+    --green-bg: rgba(var(--green-rgb), .1);
     --amber: #ffd45e;
-    --amber-bg: rgba(255, 212, 94, .1);
+    --amber-bg: rgba(var(--amber-rgb), .1);
     --red: #ff6b6b;
-    --red-bg: rgba(255, 107, 107, .14);
+    --red-bg: rgba(var(--red-rgb), .14);
     --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --accent-rgb: 255, 179, 71;
+    --accent-hover: #ffc470;
+    --accent-dark: #8a5a14;
+    --accent-ink: #1b1304;
+    --track: #232826;
+    --hover: #202423;
+    --code-text: #cfe9d9;
+    --green-rgb: 94, 242, 160;
+    --amber-rgb: 255, 212, 94;
+    --red-rgb: 255, 107, 107;
+  }
+  :root[data-mode="light"] {
+    color-scheme: light;
+    --bg: #eef1ef; --panel: #ffffff; --card: #f6f8f7; --field: #ffffff; --code: #fbfcfb;
+    --line: #dbe1de; --line-2: #c3ccc8; --text: #1b201d; --muted: #5d6762; --dim: #8b948f;
+    --track: #e1e6e3; --hover: #e9eeeb; --code-text: #1f4d36;
+    --green: #12804a; --green-rgb: 18, 128, 74;
+    --amber: #8f6a00; --amber-rgb: 143, 106, 0;
+    --red: #c62f2f; --red-rgb: 198, 47, 47;
   }
 
   * { box-sizing: border-box; }
@@ -47,14 +66,33 @@
   .id { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
   .brand .sub { color: var(--muted); font-weight: 500; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(255, 179, 71, .7); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(var(--accent-rgb), .7); }
   .kv { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .kv b { color: var(--text); font-weight: 600; margin-left: 4px; }
   .clock {
     font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--orange);
-    border: 1px solid rgba(255, 179, 71, .5); background: var(--orange-bg); border-radius: 6px; padding: 7px 14px;
+    border: 1px solid rgba(var(--accent-rgb), .5); background: var(--orange-bg); border-radius: 6px; padding: 7px 14px;
     white-space: nowrap; font-variant-numeric: tabular-nums;
   }
+
+  /* Theme controls */
+  .tools { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+  .theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; border: 1px solid var(--line-2); background: var(--panel); border-radius: 6px; padding: 6px 10px; }
+  .mode-btn {
+    font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+    background: transparent; color: var(--text); border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 8px;
+  }
+  .mode-btn:hover { border-color: var(--muted); }
+  .swatches { display: flex; align-items: center; gap: 7px; }
+  .swatch, .custom { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line-2); }
+  .swatch { border: 2px solid var(--panel); padding: 0; cursor: pointer; background: var(--sw); }
+  .swatch[aria-pressed="true"], .custom.on { box-shadow: 0 0 0 2px var(--text); }
+  .custom { position: relative; overflow: hidden; cursor: pointer; background: conic-gradient(#ff5f5f, #ffd45e, #5ef2a0, #4dd8ff, #7a6bff, #ff7aa8, #ff5f5f); }
+  .custom input { position: absolute; inset: -8px; width: 34px; height: 34px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .custom.bgc { background: linear-gradient(135deg, #0a0b0b 50%, #eef1ef 50%); }
+  .sep { width: 1px; height: 18px; background: var(--line-2); margin-inline: 2px; }
+  .theme-lbl { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .custom:focus-within, .swatch:focus-visible, .mode-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 
   /* Panels */
   .cols { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -68,9 +106,9 @@
     background: var(--card); color: var(--text); border: 1px solid var(--line-2); border-radius: 5px; padding: 9px 14px;
     transition: border-color .15s, background-color .15s;
   }
-  .btn:hover { border-color: var(--muted); background: #202423; }
-  .btn-orange { background: var(--orange); color: #1b1304; border-color: var(--orange); }
-  .btn-orange:hover { background: #ffc470; border-color: #ffc470; }
+  .btn:hover { border-color: var(--muted); background: var(--hover); }
+  .btn-orange { background: var(--orange); color: var(--accent-ink); border-color: var(--orange); }
+  .btn-orange:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
   .btn:focus-visible, .copy:focus-visible, .browse:focus-visible, .live:focus-visible, input:focus-visible, textarea:focus-visible, .card:focus-visible {
     outline: 2px solid var(--orange); outline-offset: 2px;
   }
@@ -83,7 +121,7 @@
   .code-head { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 10px; color: var(--dim); border-bottom: 1px solid var(--line); }
   .json-textarea {
     display: block; width: 100%; height: 168px; min-height: 100px; resize: vertical; border: 0; border-radius: 0;
-    padding: 10px; background: var(--code); color: #cfe9d9; font-size: 11px; line-height: 1.55; tab-size: 2;
+    padding: 10px; background: var(--code); color: var(--code-text); font-size: 11px; line-height: 1.55; tab-size: 2;
   }
   .json-textarea::placeholder { color: var(--dim); }
   .json-textarea:focus-visible { outline-offset: -2px; }
@@ -105,14 +143,14 @@
     font-size: 8.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
     padding: 1px 7px; border-radius: 4px; background: transparent; color: var(--muted); border: 1px solid var(--line-2);
   }
-  .live.is-live { color: var(--green); border-color: rgba(94, 242, 160, .5); background: var(--green-bg); }
+  .live.is-live { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
   .live.is-live::before { content: "\25CF\00a0"; font-size: 7px; vertical-align: 1px; }
   .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 
   /* Readouts */
   .chip { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); }
-  .chip.s-good { color: var(--green); border-color: rgba(94, 242, 160, .5); background: var(--green-bg); }
-  .chip.s-bad { color: var(--red); border-color: rgba(255, 107, 107, .5); background: var(--red-bg); }
+  .chip.s-good { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
+  .chip.s-bad { color: var(--red); border-color: rgba(var(--red-rgb), .5); background: var(--red-bg); }
   .head-tools { display: flex; align-items: center; gap: 10px; }
 
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 14px; }
@@ -153,24 +191,24 @@
 
   .gauge { position: relative; width: 100%; max-width: 270px; margin: 4px auto 0; aspect-ratio: 1; }
   .gauge svg { display: block; width: 100%; height: 100%; }
-  .gauge .track { fill: none; stroke: #232826; stroke-width: 12; stroke-linecap: round; }
-  .gauge .arc { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 179, 71, .35)); transition: stroke-dasharray .5s ease; }
+  .gauge .track { fill: none; stroke: var(--track); stroke-width: 12; stroke-linecap: round; }
+  .gauge .arc { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), .35)); transition: stroke-dasharray .5s ease; }
   .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
   .gauge-num { font-size: clamp(30px, 5.2vw, 40px); font-weight: 500; color: var(--orange); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .gauge-sub { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
   .g-req .val, .g-fin .val { font-size: 34px; }
-  .bar { height: 6px; background: #20241f; border-radius: 3px; overflow: hidden; }
-  .bar-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #8a5a14, var(--orange)); transition: width .5s ease; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-dark), var(--orange)); transition: width .5s ease; }
   .bar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 8px; }
 
   .badge { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
-  .badge-good { color: var(--green); background: var(--green-bg); border: 1px solid rgba(94, 242, 160, .4); }
-  .badge-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(255, 212, 94, .4); }
-  .badge-bad { color: var(--red); background: var(--red-bg); border: 1px solid rgba(255, 107, 107, .4); }
+  .badge-good { color: var(--green); background: var(--green-bg); border: 1px solid rgba(var(--green-rgb), .4); }
+  .badge-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(var(--amber-rgb), .4); }
+  .badge-bad { color: var(--red); background: var(--red-bg); border: 1px solid rgba(var(--red-rgb), .4); }
 
   .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .meter { position: relative; height: 6px; background: #20241f; border-radius: 3px; margin-top: 4px; }
+  .meter { position: relative; height: 6px; background: var(--track); border-radius: 3px; margin-top: 4px; }
   .meter-fill { height: 100%; width: 0; border-radius: 3px; transition: width .5s ease; }
   .meter-fill.good { background: var(--green); }
   .meter-fill.warn { background: var(--amber); }
@@ -183,7 +221,7 @@
   .toast {
     position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100% - 40px);
-    background: var(--text); color: #0b0c0c; border-radius: 6px; padding: 10px 14px;
+    background: var(--text); color: var(--bg); border-radius: 6px; padding: 10px 14px;
     font-size: 12px; font-weight: 600;
     opacity: 0; pointer-events: none; transform: translateY(8px);
     transition: opacity .2s, transform .2s; z-index: 100;
@@ -217,7 +255,18 @@
       <span class="kv">Group<b id="meta-group">82529513777</b></span>
       <span class="kv">Date<b id="meta-date">2026-11-28~2026-11-28</b></span>
     </div>
-    <div class="clock" id="ph-clock">PH 00:00:00</div>
+    <div class="tools">
+      <div class="theme" role="group" aria-label="Theme">
+        <button class="mode-btn" id="btn-mode" type="button" aria-label="Switch between dark and light mode">Dark</button>
+        <div class="swatches" id="swatches"></div>
+        <label class="custom" id="custom-wrap" title="Custom accent color"><input type="color" id="in-custom" value="#ffb347" aria-label="Custom accent color"></label>
+        <span class="sep"></span>
+        <span class="theme-lbl">BG</span>
+        <div class="swatches" id="bg-swatches"></div>
+        <label class="custom bgc" id="bg-custom-wrap" title="Custom background color"><input type="color" id="in-bgcustom" value="#0a0b0b" aria-label="Custom background color"></label>
+      </div>
+      <div class="clock" id="ph-clock">PH 00:00:00</div>
+    </div>
   </header>
 
   <div class="cols">
@@ -598,6 +647,154 @@
       });
     });
   });
+
+  // Theme: dark/light mode + accent color, saved in the browser when possible.
+  var ACCENTS = [
+    { id: 'amber', name: 'Amber', c: '#ffb347' },
+    { id: 'cyan', name: 'Cyan', c: '#4dd8ff' },
+    { id: 'violet', name: 'Violet', c: '#b794ff' },
+    { id: 'green', name: 'Green', c: '#5ef2a0' },
+    { id: 'rose', name: 'Rose', c: '#ff7aa8' }
+  ];
+  var THEME_KEY = 'vh-board-theme';
+  var BGS = [
+    { id: 'black', name: 'Black', c: '#000000' },
+    { id: 'slate', name: 'Slate', c: '#14171c' },
+    { id: 'navy', name: 'Navy', c: '#0a1220' },
+    { id: 'forest', name: 'Forest', c: '#0b1510' },
+    { id: 'plum', name: 'Plum', c: '#170e1b' },
+    { id: 'paper', name: 'Paper', c: '#f3eee3' },
+    { id: 'sky', name: 'Sky', c: '#e8eff8' }
+  ];
+  var theme = { mode: 'dark', accent: 'amber', custom: '#ffb347', bg: 'default', bgCustom: '#0a0b0b' };
+
+  function hexToRgb(h) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(h || '');
+    if (!m) return [255, 179, 71];
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function toHex(a) {
+    return '#' + a.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join('');
+  }
+  function mix(a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); }
+  function luma(a) { return (0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]) / 255; }
+
+  function applyTheme() {
+    var root = document.documentElement;
+    var bgHex = null;
+    if (theme.bg === 'custom') bgHex = theme.bgCustom;
+    else if (theme.bg !== 'default') {
+      var pb = BGS.filter(function (x) { return x.id === theme.bg; })[0];
+      bgHex = pb ? pb.c : null;
+    }
+    var light = bgHex ? luma(hexToRgb(bgHex)) > 0.55 : theme.mode === 'light';
+    root.setAttribute('data-mode', light ? 'light' : 'dark');
+
+    var surf = ['--bg', '--panel', '--card', '--field', '--code', '--line', '--line-2', '--track', '--hover'];
+    if (bgHex) {
+      var b = hexToRgb(bgHex), W = [255, 255, 255], K = [0, 0, 0];
+      var set = function (k, a) { root.style.setProperty(k, toHex(a)); };
+      set('--bg', b);
+      if (light) {
+        set('--panel', mix(b, W, 0.7)); set('--card', mix(b, W, 0.4)); set('--field', mix(b, W, 0.7)); set('--code', mix(b, W, 0.8));
+        set('--line', mix(b, K, 0.1)); set('--line-2', mix(b, K, 0.2)); set('--track', mix(b, K, 0.08)); set('--hover', mix(b, K, 0.05));
+      } else {
+        set('--panel', mix(b, W, 0.04)); set('--card', mix(b, W, 0.08)); set('--field', mix(b, K, 0.2)); set('--code', mix(b, K, 0.35));
+        set('--line', mix(b, W, 0.12)); set('--line-2', mix(b, W, 0.2)); set('--track', mix(b, W, 0.14)); set('--hover', mix(b, W, 0.12));
+      }
+    } else {
+      surf.forEach(function (k) { root.style.removeProperty(k); });
+    }
+
+    var base = theme.custom;
+    if (theme.accent !== 'custom') {
+      base = (ACCENTS.filter(function (x) { return x.id === theme.accent; })[0] || ACCENTS[0]).c;
+    }
+    var rgb = hexToRgb(base);
+    var main = light ? mix(rgb, [0, 0, 0], 0.3) : rgb;
+    var hover = light ? mix(main, [0, 0, 0], 0.15) : mix(main, [255, 255, 255], 0.25);
+    var deep = light ? mix(main, [255, 255, 255], 0.5) : mix(main, [0, 0, 0], 0.5);
+    root.style.setProperty('--orange', toHex(main));
+    root.style.setProperty('--accent-rgb', main.map(Math.round).join(', '));
+    root.style.setProperty('--accent-hover', toHex(hover));
+    root.style.setProperty('--accent-dark', toHex(deep));
+    root.style.setProperty('--accent-ink', luma(main) > 0.6 ? '#101010' : '#ffffff');
+
+    $('btn-mode').textContent = light ? '\u2600 Light' : '\u263E Dark';
+    document.querySelectorAll('.swatch[data-accent]').forEach(function (el) {
+      el.setAttribute('aria-pressed', el.getAttribute('data-accent') === theme.accent ? 'true' : 'false');
+    });
+    document.querySelectorAll('.swatch[data-bg]').forEach(function (el) {
+      el.setAttribute('aria-pressed', el.getAttribute('data-bg') === theme.bg ? 'true' : 'false');
+      if (el.getAttribute('data-bg') === 'default') el.style.setProperty('--sw', theme.mode === 'light' ? '#eef1ef' : '#0a0b0b');
+    });
+    $('custom-wrap').classList.toggle('on', theme.accent === 'custom');
+    $('bg-custom-wrap').classList.toggle('on', theme.bg === 'custom');
+    $('in-custom').value = theme.custom;
+    $('in-bgcustom').value = theme.bgCustom;
+  }
+
+  function saveTheme() {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (e) {}
+  }
+
+  function initTheme() {
+    var hexRe = /^#[0-9a-f]{6}$/i;
+    try {
+      var saved = JSON.parse(localStorage.getItem(THEME_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (saved.mode === 'light' || saved.mode === 'dark') theme.mode = saved.mode;
+        if (typeof saved.custom === 'string' && hexRe.test(saved.custom)) theme.custom = saved.custom;
+        if (typeof saved.bgCustom === 'string' && hexRe.test(saved.bgCustom)) theme.bgCustom = saved.bgCustom;
+        if (saved.accent === 'custom' || ACCENTS.some(function (x) { return x.id === saved.accent; })) theme.accent = saved.accent;
+        if (saved.bg === 'default' || saved.bg === 'custom' || BGS.some(function (x) { return x.id === saved.bg; })) theme.bg = saved.bg;
+      }
+    } catch (e) {}
+
+    var wrap = $('swatches');
+    ACCENTS.forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.style.setProperty('--sw', a.c);
+      b.setAttribute('data-accent', a.id);
+      b.setAttribute('aria-label', a.name + ' accent');
+      b.title = a.name;
+      b.addEventListener('click', function () { theme.accent = a.id; applyTheme(); saveTheme(); });
+      wrap.appendChild(b);
+    });
+
+    var bgWrap = $('bg-swatches');
+    [{ id: 'default', name: 'Default', c: '#0a0b0b' }].concat(BGS).forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.style.setProperty('--sw', a.c);
+      b.setAttribute('data-bg', a.id);
+      b.setAttribute('aria-label', a.name + ' background');
+      b.title = a.name + ' background';
+      b.addEventListener('click', function () { theme.bg = a.id; applyTheme(); saveTheme(); });
+      bgWrap.appendChild(b);
+    });
+
+    $('btn-mode').addEventListener('click', function () {
+      var nowLight = document.documentElement.getAttribute('data-mode') === 'light';
+      theme.mode = nowLight ? 'dark' : 'light';
+      theme.bg = 'default';
+      applyTheme(); saveTheme();
+    });
+    $('in-custom').addEventListener('input', function (e) {
+      theme.custom = e.target.value; theme.accent = 'custom';
+      applyTheme(); saveTheme();
+    });
+    $('in-bgcustom').addEventListener('input', function (e) {
+      theme.bgCustom = e.target.value; theme.bg = 'custom';
+      applyTheme(); saveTheme();
+    });
+    applyTheme();
+  }
+  initTheme();
 
   // Live Philippine time (UTC+8, no daylight saving), independent of the device's time zone.
   var live = true;
