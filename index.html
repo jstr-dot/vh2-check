@@ -1,453 +1,940 @@
-<title>Quality & Output Board</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Item Check / Output Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  /* Layout: near-black terminal look. Slim header row with identity and PH clock. Left, a narrow Input panel (JSON, settings). Right, a Readouts panel on a 12-column grid: a gauge card for valid hours beside Required and Est. Finish, a target bar, then output, rate, accuracy, seeds. Single committed look. */
   :root {
-    color-scheme: dark;
-    --bg: #0a0b0b;
-    --panel: #121413;
-    --card: #181b1a;
-    --field: #0e1010;
-    --code: #070808;
-    --line: #262a28;
-    --line-2: #343936;
-    --text: #dfe3e0;
-    --muted: #7c847f;
-    --dim: #4f5652;
-    --orange: #ffb347;
-    --orange-bg: rgba(var(--accent-rgb), .1);
-    --green: #5ef2a0;
-    --green-bg: rgba(var(--green-rgb), .1);
-    --amber: #ffd45e;
-    --amber-bg: rgba(var(--amber-rgb), .1);
-    --red: #ff6b6b;
-    --red-bg: rgba(var(--red-rgb), .14);
-    --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --accent-rgb: 255, 179, 71;
-    --accent-hover: #ffc470;
-    --accent-dark: #8a5a14;
-    --accent-ink: #1b1304;
-    --track: #232826;
-    --hover: #202423;
-    --code-text: #cfe9d9;
-    --green-rgb: 94, 242, 160;
-    --amber-rgb: 255, 212, 94;
-    --red-rgb: 255, 107, 107;
+    --bg: #0a0a0a; --panel: #111111; --card: #141414; --line: #262626; --line2: #333;
+    --ink: #e8e8e8; --dim: #8a8a8a; --accent: #7c4dff; --ok: #5be28f; --accent-ink: #fff; --accent-rgb: 124, 77, 255; --bad: #ff6b6b; --warn: #ffd93d;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  :root[data-mode="light"] {
-    color-scheme: light;
-    --bg: #eef1ef; --panel: #ffffff; --card: #f6f8f7; --field: #ffffff; --code: #fbfcfb;
-    --line: #dbe1de; --line-2: #c3ccc8; --text: #1b201d; --muted: #5d6762; --dim: #8b948f;
-    --track: #e1e6e3; --hover: #e9eeeb; --code-text: #1f4d36;
+  * { box-sizing: border-box; border-radius: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 500 13px/1.5 var(--mono); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: var(--accent); color: #fff; }
+
+  .app { max-width: 1240px; margin: 0 auto; padding: 14px 18px 40px; }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .top .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .top b { font-weight: 700; }
+  .top .sl { color: var(--dim); }
+  .top .meta { color: var(--dim); }
+  .top .meta b { color: var(--ink); margin-left: 6px; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line2); background: var(--panel); }
+  .toolbar .sep { width: 1px; align-self: stretch; background: var(--line2); margin: 0 4px; }
+  .toolbar .lbl { font-size: 10px; letter-spacing: .14em; color: var(--dim); }
+  .chip-btn { padding: 4px 9px; border: 1px solid var(--line2); background: transparent; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+  .chip-btn:hover { border-color: var(--accent); }
+  .sw { width: 16px; height: 16px; border-radius: 50% !important; border: 2px solid transparent; padding: 0; }
+  .sw[aria-pressed="true"] { border-color: #fff; }
+  .sw.bgs { border: 1px solid var(--line2); }
+  .sw.bgs[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .clock { padding: 7px 14px; border: 1px solid var(--accent); background: rgba(124,77,255,.12); color: #c9b8ff; font-size: 12px; letter-spacing: .1em; }
+
+  .tabs { display: flex; gap: 0; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .tab { padding: 9px 18px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dim); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* ---------- panels ---------- */
+  .cols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .panel { border: 1px solid var(--line2); background: var(--panel); min-width: 0; }
+  .ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 10px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+  .pb { padding: 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line2); background: #161616; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; transition: border-color .12s, background .12s; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.12); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.done { border-color: var(--ok); color: var(--ok); }
+  .btn.sm { padding: 5px 9px; font-size: 9px; }
+  .badge { padding: 3px 9px; border: 1px solid var(--ok); background: rgba(91,226,143,.1); color: var(--ok); font-size: 9px; letter-spacing: .16em; }
+  .badge.idle { border-color: var(--line2); background: transparent; color: var(--dim); }
+  .badge.err { border-color: var(--bad); background: rgba(255,107,107,.1); color: var(--bad); }
+
+  /* input side */
+  .drop { margin-bottom: 12px; padding: 12px; border: 1px dashed var(--line2); color: var(--dim); font-size: 12px; }
+  .drop.drag { border-color: var(--accent); background: rgba(124,77,255,.08); }
+  .drop label { color: #7aa2ff; text-decoration: underline; cursor: pointer; }
+  .drop input { display: none; }
+  .ed { border: 1px solid var(--line2); background: #0d0d0d; }
+  .ed-h { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 10px; }
+  .ed textarea { display: block; width: 100%; height: 150px; padding: 10px; border: 0; outline: 0; resize: vertical; background: transparent; color: #9be3ff; font-size: 12px; line-height: 1.5; }
+  .ed:focus-within { border-color: var(--accent); }
+  .msg { margin: 10px 0; color: var(--ok); font-size: 12px; min-height: 18px; overflow-wrap: anywhere; }
+  .msg.err { color: var(--bad); }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line2); background: #0d0d0d; }
+  .mini > div { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .mini > div:nth-child(odd) { border-right: 1px solid var(--line); }
+  .mini > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .mini small { display: block; color: var(--dim); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; }
+  .mini b { font-size: 16px; font-weight: 700; }
+  .live { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--ok); color: var(--ok); font-size: 8px; letter-spacing: .12em; vertical-align: 2px; }
+  .acts { display: flex; gap: 10px; margin-top: 14px; }
+  .acts .primary { flex: 1; }
+
+  /* readouts */
+  .ro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; }
+  .rc { padding: 14px 16px; border: 1px solid var(--line2); background: var(--card); min-width: 0; }
+  .rc small { display: block; margin-bottom: 14px; color: var(--dim); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; }
+  .rc .v { font-size: 34px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .rc .v i { color: var(--dim); font-size: 13px; font-style: normal; }
+  .rc.gauge { grid-row: span 2; border-color: var(--accent); display: flex; flex-direction: column; }
+  .rc.gauge .gh { display: flex; justify-content: space-between; align-items: flex-start; }
+  .gwrap { position: relative; margin: 6px auto 0; width: 190px; height: 190px; }
+  .gwrap svg { width: 100%; height: 100%; }
+  .gwrap .gv { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 14px; }
+  .gv b { color: var(--accent); font-size: 34px; font-weight: 500; }
+  .gv span { color: var(--dim); font-size: 9px; letter-spacing: .14em; margin-top: 4px; }
+  .track-row { grid-column: span 2; align-self: center; }
+  .track-row .t { height: 8px; border: 1px solid var(--line2); background: #0d0d0d; }
+  .track-row .t i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s ease-out; }
+  .track-row .tl { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--dim); font-size: 11px; }
+  .tag { padding: 2px 10px; border: 1px solid var(--bad); background: rgba(255,107,107,.14); color: var(--bad); font-size: 10px; letter-spacing: .12em; }
+  .ok { color: var(--ok); }
+  .acc-bar { position: relative; height: 8px; margin: 14px 0 6px; border: 1px solid var(--line2); background: #0d0d0d; }
+  .acc-bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .5s ease-out; }
+  .span2 { grid-column: span 2; }
+
+  /* seed list */
+  .list-h { padding: 10px 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--dim); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .seed-list { max-height: 560px; overflow-y: auto; }
+  .seed-list::-webkit-scrollbar { width: 10px; } .seed-list::-webkit-scrollbar-thumb { background: #2a2a2a; }
+  .seed { display: grid; grid-template-columns: 54px 64px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .seed:last-child { border-bottom: 0; }
+  .seed.dup { background: #0e0e12; }
+  .sn { display: flex; align-items: center; justify-content: center; height: 44px; border: 1px solid var(--line2); color: var(--accent); font-size: 18px; font-weight: 700; text-decoration: none; }
+  a.sn:hover { background: var(--accent); color: #fff; }
+  a.sn:not([href]) { opacity: .4; }
+  .th { position: relative; width: 64px; height: 64px; padding: 0; overflow: hidden; border: 1px solid var(--line2); background: #0d0d0d; }
+  .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .th:hover { border-color: var(--accent); }
+  .th b { position: absolute; right: 0; bottom: 0; padding: 1px 4px; background: var(--accent); color: #fff; font-size: 9px; }
+  .th.none { display: flex; align-items: center; justify-content: center; border-style: dashed; color: var(--dim); font-size: 9px; cursor: default; }
+  .st { font-size: 9px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+  .tt { margin: 4px 0 8px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .idb { display: inline-flex; border: 1px solid var(--line2); font-size: 11px; }
+  .idb b { padding: 2px 7px; background: #1d1d1d; color: var(--dim); font-weight: 500; letter-spacing: .1em; }
+  .idb span { padding: 2px 9px; }
+  .sa { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .empty { padding: 44px 20px; color: var(--dim); text-align: center; }
+  .empty b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 14px; }
+
+  /* calc */
+  .cats { display: flex; flex-direction: column; }
+  .cat { display: flex; justify-content: space-between; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-size: 12px; }
+  .cat:hover { background: #181818; }
+  .cat[aria-pressed="true"] { background: rgba(124,77,255,.14); box-shadow: inset 3px 0 0 var(--accent); }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .side { padding: 12px; border: 1px solid var(--line2); background: var(--card); }
+  .side h4 { margin: 0 0 12px; color: var(--dim); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; }
+  .fld { margin-bottom: 10px; }
+  .fld label { display: block; margin-bottom: 4px; color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .fi { display: flex; border: 1px solid var(--line2); background: #0d0d0d; }
+  .fi:focus-within { border-color: var(--accent); }
+  .fi input { flex: 1; min-width: 0; padding: 8px 10px; border: 0; outline: 0; background: transparent; font-size: 15px; }
+  .fi select, .fi .u { padding: 0 8px; border: 0; border-left: 1px solid var(--line2); background: #181818; font-size: 11px; display: flex; align-items: center; color: var(--dim); }
+  input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .res { margin-top: 14px; padding: 16px; border: 1px solid var(--line2); background: var(--card); }
+  .res .big { font-size: 30px; font-weight: 700; }
+  .res .big.same { color: var(--ok); } .res .big.diff { color: var(--bad); }
+  .res p { margin: 6px 0 0; color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
+  .rules { margin-top: 12px; color: var(--dim); font-size: 11px; border: 1px dashed var(--line2); padding: 10px 12px; }
+
+  /* timer */
+  .tface { padding: 22px 10px; margin-bottom: 14px; text-align: center; border: 1px solid var(--line2); background: var(--card); }
+  .tface .d { font-size: clamp(48px, 10vw, 96px); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tface.run .d { color: var(--accent); } .tface.low .d { color: var(--bad); }
+  .tf-in { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+
+  /* lightbox */
+  .lb { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.8); }
+  .lbf { display: flex; flex-direction: column; width: min(900px, 100%); height: min(86vh, 100%); border: 1px solid var(--line2); background: var(--panel); }
+  .lbs { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .lbs img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .lbb { display: flex; align-items: center; gap: 10px; padding: 10px; border-top: 1px solid var(--line); }
+  .lbb .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+
+  @media (max-width: 900px) {
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .ro-grid { grid-template-columns: 1fr 1fr; }
+    .rc.gauge { grid-column: span 2; grid-row: auto; }
+    .track-row, .span2 { grid-column: span 2; }
+    .sides { grid-template-columns: 1fr; }
+    .seed { grid-template-columns: 44px 56px minmax(0, 1fr); gap: 10px; }
+    .th { width: 56px; height: 56px; }
+  }
+
+  /* ============ VH CHECKER (scoped) ============ */
+  #v-vh {
+    --text: var(--ink); --muted: var(--dim); --line-2: var(--line2);
+    --field: var(--bg); --code: var(--bg);
+    --track: color-mix(in srgb, var(--ink) 11%, var(--panel));
+    --hover: color-mix(in srgb, var(--ink) 7%, var(--card));
+    --orange: var(--accent);
+    --accent-hover: color-mix(in srgb, var(--accent), #fff 25%);
+    --accent-dark: color-mix(in srgb, var(--accent), #000 50%);
+    --code-text: #cfe9d9;
+    --green: #5ef2a0; --green-rgb: 94, 242, 160;
+    --amber: #ffd45e; --amber-rgb: 255, 212, 94;
+    --red: #ff6b6b; --red-rgb: 255, 107, 107;
+    --orange-bg: rgba(var(--accent-rgb), .1); --green-bg: rgba(var(--green-rgb), .1);
+    --amber-bg: rgba(var(--amber-rgb), .1); --red-bg: rgba(var(--red-rgb), .14);
+  }
+  :root[data-light="1"] #v-vh {
+    --code-text: #1f4d36;
     --green: #12804a; --green-rgb: 18, 128, 74;
     --amber: #8f6a00; --amber-rgb: 143, 106, 0;
     --red: #c62f2f; --red-rgb: 198, 47, 47;
   }
-
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    font-size: 13px;
-    line-height: 1.4;
-    padding-block: 22px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-  }
-  button, input, textarea { font-family: inherit; }
-
-  .app { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-
-  /* Header */
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding-inline: 4px; }
-  .id { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; min-width: 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-  .brand .sub { color: var(--muted); font-weight: 500; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px rgba(var(--accent-rgb), .7); }
-  .kv { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .kv b { color: var(--text); font-weight: 600; margin-left: 4px; }
-  .clock {
-    font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--orange);
-    border: 1px solid rgba(var(--accent-rgb), .5); background: var(--orange-bg); border-radius: 6px; padding: 7px 14px;
-    white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
-
-  /* Theme controls */
-  .tools { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
-  .theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; border: 1px solid var(--line-2); background: var(--panel); border-radius: 6px; padding: 6px 10px; }
-  .mode-btn {
-    font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
-    background: transparent; color: var(--text); border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 8px;
-  }
-  .mode-btn:hover { border-color: var(--muted); }
-  .swatches { display: flex; align-items: center; gap: 7px; }
-  .swatch, .custom { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line-2); }
-  .swatch { border: 2px solid var(--panel); padding: 0; cursor: pointer; background: var(--sw); }
-  .swatch[aria-pressed="true"], .custom.on { box-shadow: 0 0 0 2px var(--text); }
-  .custom { position: relative; overflow: hidden; cursor: pointer; background: conic-gradient(#ff5f5f, #ffd45e, #5ef2a0, #4dd8ff, #7a6bff, #ff7aa8, #ff5f5f); }
-  .custom input { position: absolute; inset: -8px; width: 34px; height: 34px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
-  .custom.bgc { background: linear-gradient(135deg, #0a0b0b 50%, #eef1ef 50%); }
-  .sep { width: 1px; height: 18px; background: var(--line-2); margin-inline: 2px; }
-  .theme-lbl { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .custom:focus-within, .swatch:focus-visible, .mode-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-
-  /* Panels */
-  .cols { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 14px; align-items: start; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 52px; }
-  .eyebrow { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-  .panel-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-
-  .btn {
-    font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
-    background: var(--card); color: var(--text); border: 1px solid var(--line-2); border-radius: 5px; padding: 9px 14px;
-    transition: border-color .15s, background-color .15s;
-  }
-  .btn:hover { border-color: var(--muted); background: var(--hover); }
-  .btn-orange { background: var(--orange); color: var(--accent-ink); border-color: var(--orange); }
-  .btn-orange:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn:focus-visible, .copy:focus-visible, .browse:focus-visible, .live:focus-visible, input:focus-visible, textarea:focus-visible, .card:focus-visible {
-    outline: 2px solid var(--orange); outline-offset: 2px;
-  }
-
-  .drop { border: 1px dashed var(--line-2); border-radius: 6px; padding: 11px 12px; font-size: 11px; color: var(--muted); }
-  .drop.over { border-style: solid; border-color: var(--orange); background: var(--orange-bg); }
-  .browse { font: inherit; color: var(--orange); background: none; border: 0; padding: 0; margin-left: 4px; text-decoration: underline; cursor: pointer; }
-
-  .code { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--code); }
-  .code-head { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 10px; color: var(--dim); border-bottom: 1px solid var(--line); }
-  .json-textarea {
-    display: block; width: 100%; height: 168px; min-height: 100px; resize: vertical; border: 0; border-radius: 0;
-    padding: 10px; background: var(--code); color: var(--code-text); font-size: 11px; line-height: 1.55; tab-size: 2;
-  }
-  .json-textarea::placeholder { color: var(--dim); }
-  .json-textarea:focus-visible { outline-offset: -2px; }
-  .status { font-size: 11px; color: var(--green); overflow-wrap: anywhere; }
-  .status.error { color: var(--red); }
-  .status.idle { color: var(--muted); }
-
-  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; background: var(--card); overflow: hidden; }
-  .setting { padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border-bottom: 1px solid var(--line); }
-  .setting:nth-child(n+5) { border-bottom: 0; }
-  .setting label { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-  .setting input {
-    width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text);
-    font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
-  }
-  .setting input:focus-visible { outline-offset: 4px; border-radius: 3px; }
-  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .live {
-    font-size: 8.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
-    padding: 1px 7px; border-radius: 4px; background: transparent; color: var(--muted); border: 1px solid var(--line-2);
-  }
-  .live.is-live { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
-  .live.is-live::before { content: "\25CF\00a0"; font-size: 7px; vertical-align: 1px; }
-  .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
-
-  /* Readouts */
-  .chip { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); }
-  .chip.s-good { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
-  .chip.s-bad { color: var(--red); border-color: rgba(var(--red-rgb), .5); background: var(--red-bg); }
-  .head-tools { display: flex; align-items: center; gap: 10px; }
-
-  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 14px; }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0;
-    display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative;
-    transition: border-color .15s;
-  }
-  .card:hover { border-color: var(--line-2); }
-  .card.active, .card.active:hover { border-color: var(--orange); }
-  .card-title { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
-  .copy {
-    font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
-    color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 3px; padding: 2px 6px;
-    opacity: 0; transition: opacity .15s;
-  }
-  .card:hover .copy, .card:focus-within .copy, .card.active .copy, .copy:focus-visible { opacity: 1; }
-  @media (hover: none) { .copy { opacity: 1; } }
-  .copy:hover { color: var(--text); border-color: var(--muted); }
-  .copy.done { color: var(--green); border-color: var(--green); opacity: 1; }
-  .val { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .val.err-bad { color: var(--red); }
-  .val.err-good { color: var(--green); }
-  .unit { font-size: 11px; color: var(--muted); margin-left: 4px; }
-  .val-row { display: flex; align-items: baseline; gap: 2px; margin-top: auto; padding-top: 10px; }
-
-  .g-hero { grid-column: 1 / span 4; grid-row: 1 / span 2; align-items: stretch; padding-bottom: 18px; }
-  .g-req { grid-column: 5 / span 4; }
-  .g-fin { grid-column: 9 / span 4; }
-  .g-bar { grid-column: 5 / span 8; align-self: end; padding-bottom: 4px; }
-  .g-out { grid-column: span 3; }
-  .g-rate { grid-column: span 3; }
-  .g-acc { grid-column: span 6; }
-  .g-tot { grid-column: span 4; }
-  .g-cor { grid-column: span 4; }
-  .g-err { grid-column: span 4; }
-
-  .gauge { position: relative; width: 100%; max-width: 270px; margin: 4px auto 0; aspect-ratio: 1; }
-  .gauge svg { display: block; width: 100%; height: 100%; }
-  .gauge .track { fill: none; stroke: var(--track); stroke-width: 12; stroke-linecap: round; }
-  .gauge .arc { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), .35)); transition: stroke-dasharray .5s ease; }
-  .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
-  .gauge-num { font-size: clamp(30px, 5.2vw, 40px); font-weight: 500; color: var(--orange); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .gauge-sub { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-
-  .g-req .val, .g-fin .val { font-size: 34px; }
-  .bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
-  .bar-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-dark), var(--orange)); transition: width .5s ease; }
-  .bar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 8px; }
-
-  .badge { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
-  .badge-good { color: var(--green); background: var(--green-bg); border: 1px solid rgba(var(--green-rgb), .4); }
-  .badge-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(var(--amber-rgb), .4); }
-  .badge-bad { color: var(--red); background: var(--red-bg); border: 1px solid rgba(var(--red-rgb), .4); }
-
-  .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .meter { position: relative; height: 6px; background: var(--track); border-radius: 3px; margin-top: 4px; }
-  .meter-fill { height: 100%; width: 0; border-radius: 3px; transition: width .5s ease; }
-  .meter-fill.good { background: var(--green); }
-  .meter-fill.warn { background: var(--amber); }
-  .meter-fill.bad { background: var(--red); }
-  .meter-mark { position: absolute; top: -4px; bottom: -4px; left: 95%; width: 2px; background: var(--text); }
-  .meter-labels { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: 6px; padding-right: 2%; }
-
-  .foot { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding-inline: 4px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
-
-  .toast {
-    position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    max-width: calc(100% - 40px);
-    background: var(--text); color: var(--bg); border-radius: 6px; padding: 10px 14px;
-    font-size: 12px; font-weight: 600;
-    opacity: 0; pointer-events: none; transform: translateY(8px);
-    transition: opacity .2s, transform .2s; z-index: 100;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
-
-  @media (max-width: 900px) {
-    .cols { grid-template-columns: minmax(0, 1fr); }
-    .readouts { order: -1; }
-  }
+  #v-vh .vh-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 12px; padding-inline: 2px; }
+  #v-vh .kv { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #v-vh .kv b { color: var(--text); font-weight: 600; margin-left: 6px; }
+  #v-vh .cols { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 14px; align-items: start; }
+  #v-vh .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+  #v-vh .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 52px; }
+  #v-vh .eyebrow { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  #v-vh .panel-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  #v-vh .btn { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; background: var(--card); color: var(--text); border: 1px solid var(--line-2); border-radius: 5px; padding: 9px 14px; transition: border-color .15s, background-color .15s; }
+  #v-vh .btn:hover { border-color: var(--muted); background: var(--hover); }
+  #v-vh .btn-orange { background: var(--orange); color: var(--accent-ink); border-color: var(--orange); }
+  #v-vh .btn-orange:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  #v-vh .btn:focus-visible, #v-vh .copy:focus-visible, #v-vh .browse:focus-visible, #v-vh .live:focus-visible, #v-vh input:focus-visible, #v-vh textarea:focus-visible, #v-vh .card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  #v-vh .drop { margin: 0; border: 1px dashed var(--line-2); border-radius: 6px; padding: 11px 12px; font-size: 11px; color: var(--muted); }
+  #v-vh .drop.over { border-style: solid; border-color: var(--orange); background: var(--orange-bg); }
+  #v-vh .browse { font: inherit; color: var(--orange); background: none; border: 0; padding: 0; margin-left: 4px; text-decoration: underline; cursor: pointer; }
+  #v-vh .code { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--code); }
+  #v-vh .code-head { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 10px; color: var(--dim); border-bottom: 1px solid var(--line); }
+  #v-vh .json-textarea { display: block; width: 100%; height: 168px; min-height: 100px; resize: vertical; border: 0; border-radius: 0; padding: 10px; background: var(--code); color: var(--code-text); font-size: 11px; line-height: 1.55; tab-size: 2; }
+  #v-vh .json-textarea::placeholder { color: var(--dim); }
+  #v-vh .json-textarea:focus-visible { outline-offset: -2px; }
+  #v-vh .status { font-size: 11px; color: var(--green); overflow-wrap: anywhere; }
+  #v-vh .status.error { color: var(--red); }
+  #v-vh .status.idle { color: var(--muted); }
+  #v-vh .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; background: var(--card); overflow: hidden; }
+  #v-vh .setting { padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border-bottom: 1px solid var(--line); }
+  #v-vh .setting:nth-child(n+5) { border-bottom: 0; }
+  #v-vh .setting label { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  #v-vh .setting input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #v-vh .setting input:focus-visible { outline-offset: 4px; border-radius: 3px; }
+  #v-vh .label-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  #v-vh .live { margin: 0; vertical-align: baseline; font-size: 8.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; padding: 1px 7px; border-radius: 4px; background: transparent; color: var(--muted); border: 1px solid var(--line-2); }
+  #v-vh .live.is-live { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
+  #v-vh .live.is-live::before { content: "\25CF\00a0"; font-size: 7px; vertical-align: 1px; }
+  #v-vh .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  #v-vh .chip { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--muted); }
+  #v-vh .chip.s-good { color: var(--green); border-color: rgba(var(--green-rgb), .5); background: var(--green-bg); }
+  #v-vh .chip.s-bad { color: var(--red); border-color: rgba(var(--red-rgb), .5); background: var(--red-bg); }
+  #v-vh .head-tools { display: flex; align-items: center; gap: 10px; }
+  #v-vh .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+  #v-vh .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative; transition: border-color .15s; }
+  #v-vh .card:hover { border-color: var(--line-2); }
+  #v-vh .card.active, #v-vh .card.active:hover { border-color: var(--orange); }
+  #v-vh .card-title { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  #v-vh .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+  #v-vh .copy { font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 3px; padding: 2px 6px; opacity: 0; transition: opacity .15s; }
+  #v-vh .card:hover .copy, #v-vh .card:focus-within .copy, #v-vh .card.active .copy, #v-vh .copy:focus-visible { opacity: 1; }
+  @media (hover: none) { #v-vh .copy { opacity: 1; } }
+  #v-vh .copy:hover { color: var(--text); border-color: var(--muted); }
+  #v-vh .copy.done { color: var(--green); border-color: var(--green); opacity: 1; }
+  #v-vh .val { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #v-vh .val.err-bad { color: var(--red); }
+  #v-vh .val.err-good { color: var(--green); }
+  #v-vh .unit { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  #v-vh .val-row { display: flex; align-items: baseline; gap: 2px; margin-top: auto; padding-top: 10px; }
+  #v-vh .g-hero { grid-column: 1 / span 4; grid-row: 1 / span 2; align-items: stretch; padding-bottom: 18px; }
+  #v-vh .g-req { grid-column: 5 / span 4; }
+  #v-vh .g-fin { grid-column: 9 / span 4; }
+  #v-vh .g-bar { grid-column: 5 / span 8; align-self: end; padding-bottom: 4px; }
+  #v-vh .g-out, #v-vh .g-rate { grid-column: span 3; }
+  #v-vh .g-acc { grid-column: span 6; }
+  #v-vh .g-tot, #v-vh .g-cor, #v-vh .g-err { grid-column: span 4; }
+  #v-vh .gauge { position: relative; width: 100%; max-width: 270px; margin: 4px auto 0; aspect-ratio: 1; }
+  #v-vh .gauge svg { display: block; width: 100%; height: 100%; }
+  #v-vh .gauge .track { fill: none; stroke: var(--track); stroke-width: 12; stroke-linecap: round; }
+  #v-vh .gauge .arc { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), .35)); transition: stroke-dasharray .5s ease; }
+  #v-vh .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+  #v-vh .gauge-num { font-size: clamp(30px, 5.2vw, 40px); font-weight: 500; color: var(--orange); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  #v-vh .gauge-sub { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  #v-vh .g-req .val, #v-vh .g-fin .val { font-size: 34px; }
+  #v-vh .bar { display: block; margin: 0; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  #v-vh .bar-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-dark), var(--orange)); transition: width .5s ease; }
+  #v-vh .bar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 8px; }
+  #v-vh .badge { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
+  #v-vh .badge-good { color: var(--green); background: var(--green-bg); border: 1px solid rgba(var(--green-rgb), .4); }
+  #v-vh .badge-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(var(--amber-rgb), .4); }
+  #v-vh .badge-bad { color: var(--red); background: var(--red-bg); border: 1px solid rgba(var(--red-rgb), .4); }
+  #v-vh .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  #v-vh .meter { position: relative; height: 6px; background: var(--track); border-radius: 3px; margin-top: 4px; }
+  #v-vh .meter-fill { height: 100%; width: 0; border-radius: 3px; transition: width .5s ease; }
+  #v-vh .meter-fill.good { background: var(--green); }
+  #v-vh .meter-fill.warn { background: var(--amber); }
+  #v-vh .meter-fill.bad { background: var(--red); }
+  #v-vh .meter-mark { position: absolute; top: -4px; bottom: -4px; left: 95%; width: 2px; background: var(--text); }
+  #v-vh .meter-labels { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: 6px; padding-right: 2%; }
+  #v-vh .foot { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 14px; padding-inline: 4px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .vh-toast { position: fixed; right: 20px; bottom: 20px; max-width: calc(100% - 40px); background: var(--ink); color: var(--bg); padding: 10px 14px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; z-index: 100; }
+  .vh-toast.show { opacity: 1; transform: none; }
+  @media (max-width: 900px) { #v-vh .cols { grid-template-columns: minmax(0, 1fr); } #v-vh .readouts { order: -1; } }
   @media (max-width: 640px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
-    .g-hero { grid-column: 1 / -1; grid-row: auto; }
-    .g-req, .g-fin { grid-column: span 1; }
-    .g-bar { grid-column: 1 / -1; }
-    .g-out, .g-rate, .g-tot, .g-cor { grid-column: span 1; }
-    .g-err { grid-column: 1 / -1; }
-    .g-acc { grid-column: 1 / -1; }
-    .val { font-size: 26px; }
-    .g-req .val, .g-fin .val { font-size: 26px; }
+    #v-vh .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
+    #v-vh .g-hero { grid-column: 1 / -1; grid-row: auto; }
+    #v-vh .g-req, #v-vh .g-fin, #v-vh .g-out, #v-vh .g-rate, #v-vh .g-tot, #v-vh .g-cor { grid-column: span 1; }
+    #v-vh .g-bar, #v-vh .g-err, #v-vh .g-acc { grid-column: 1 / -1; }
+    #v-vh .val, #v-vh .g-req .val, #v-vh .g-fin .val { font-size: 26px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-  }
+
+  /* ============ VIEW SWITCH ============ */
+  .tabs { display: block; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .switch { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; border: 2px solid var(--accent); background: var(--panel); }
+  .seg { display: inline-flex; align-items: center; justify-content: center; height: 44px; margin: 0; padding: 0 22px; border: 0; background: transparent; color: var(--ink); font: 700 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; transition: background .12s; }
+  .seg + .seg { border-left: 2px solid var(--accent); }
+  .seg:hover { background: rgba(var(--accent-rgb), .2); }
+  .seg[aria-selected="true"] { background: var(--accent); color: var(--accent-ink, #fff); }
+  @media (max-width: 640px) { .switch { width: 100%; } .seg { flex: 1 1 50%; } .seg:nth-child(3) { border-left: 0; } .seg:nth-child(n+3) { border-top: 2px solid var(--accent); } }
 </style>
-
+</head>
+<body>
 <div class="app">
-  <header class="top">
-    <div class="id">
-      <div class="brand"><span class="dot"></span><span>VH Checker <span class="sub">/ Output Board</span></span></div>
-      <span class="kv">Group<b id="meta-group">82529513777</b></span>
-      <span class="kv">Date<b id="meta-date">2026-11-28~2026-11-28</b></span>
-    </div>
-    <div class="tools">
-      <div class="theme" role="group" aria-label="Theme">
-        <button class="mode-btn" id="btn-mode" type="button" aria-label="Switch between dark and light mode">Dark</button>
-        <div class="swatches" id="swatches"></div>
-        <label class="custom" id="custom-wrap" title="Custom accent color"><input type="color" id="in-custom" value="#ffb347" aria-label="Custom accent color"></label>
-        <span class="sep"></span>
-        <span class="theme-lbl">BG</span>
-        <div class="swatches" id="bg-swatches"></div>
-        <label class="custom bgc" id="bg-custom-wrap" title="Custom background color"><input type="color" id="in-bgcustom" value="#0a0b0b" aria-label="Custom background color"></label>
-      </div>
-      <div class="clock" id="ph-clock">PH 00:00:00</div>
-    </div>
-  </header>
 
-  <div class="cols">
-    <!-- Input -->
-    <section class="panel" aria-labelledby="h-input">
-      <div class="panel-head">
-        <span class="eyebrow" id="h-input">Input</span>
-        <button class="btn" id="btn-sample" type="button">Example</button>
-      </div>
-      <div class="panel-body">
-        <div class="drop" id="drop">Drop .json / .txt or<button class="browse" id="btn-browse" type="button">browse</button>
-          <input type="file" id="file-input" accept=".json,.txt,application/json,text/plain" hidden>
-        </div>
-
-        <div class="code">
-          <div class="code-head"><span>response.json</span><span>auto-parse</span></div>
-          <textarea id="json-input" class="json-textarea" spellcheck="false" aria-label="Response JSON" placeholder="Paste the complete JSON here..."></textarea>
-        </div>
-        <div class="status" id="json-status">&rsaquo; Auto-parse active. Paste JSON anytime.</div>
-
-        <div class="settings">
-          <div class="setting"><label for="in-output">Output</label><input type="number" id="in-output" value="1278" min="0"></div>
-          <div class="setting"><label for="in-valid">Valid hrs</label><input type="number" id="in-valid" value="5.5125" step="0.0001" min="0"></div>
-          <div class="setting"><label for="in-target">Target hrs</label><input type="number" id="in-target" value="7.5" step="0.1" min="0"></div>
-          <div class="setting">
-            <div class="label-row"><label for="in-now">Time (PH)</label><button class="live is-live" id="btn-live" type="button" title="Follow Philippine time (UTC+8)">Live</button></div>
-            <input type="time" id="in-now" value="07:22">
-          </div>
-          <div class="setting"><label for="in-total">Seed count</label><input type="number" id="in-total" value="45" min="0"></div>
-          <div class="setting"><label for="in-correct">Correct seed</label><input type="number" id="in-correct" value="40" min="0"></div>
-        </div>
-
-        <div class="actions">
-          <button class="btn btn-orange" id="btn-parse" type="button">Scan JSON</button>
-          <button class="btn" id="btn-clear" type="button">Clear</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Readouts -->
-    <section class="panel readouts" aria-labelledby="h-read">
-      <div class="panel-head">
-        <span class="eyebrow" id="h-read">Readouts</span>
-        <div class="head-tools">
-          <span class="chip s-good" id="chip-status">Scanned</span>
-          <button class="btn" id="btn-copy-all" type="button">Copy all</button>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="card g-hero active" tabindex="0">
-          <div class="card-head"><span class="card-title">Valid hours</span><button class="copy" type="button" data-copy="val-valid" data-name="Valid hours">Copy</button></div>
-          <div class="gauge">
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <circle class="track" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 100 100)"/>
-              <circle class="arc" id="gauge-arc" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 100 100)"/>
-            </svg>
-            <div class="gauge-center">
-              <div class="gauge-num" id="val-valid">5.5125</div>
-              <div class="gauge-sub" id="gauge-sub">74% of 7.5 h</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card g-req" tabindex="0">
-          <div class="card-head"><span class="card-title">Required</span><button class="copy" type="button" data-copy="val-required" data-name="Required hours">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-required">01:59</div></div>
-        </div>
-        <div class="card g-fin" tabindex="0">
-          <div class="card-head"><span class="card-title">Est. finish</span><button class="copy" type="button" data-copy="val-finished" data-name="Est. finish">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-finished">9:15 AM</div></div>
-        </div>
-
-        <div class="g-bar">
-          <div class="bar" role="progressbar" id="progress-track" aria-label="Valid hours toward target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill" id="bar-fill"></div></div>
-          <div class="bar-meta"><span id="progress-left">0 h done</span><span class="badge badge-bad" id="badge-pct">0% of target</span><span id="progress-right">Target 7.5 h</span></div>
-        </div>
-
-        <div class="card g-out" tabindex="0">
-          <div class="card-head"><span class="card-title">Output</span><button class="copy" type="button" data-copy="val-output" data-name="Output">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-output">1278</div></div>
-        </div>
-        <div class="card g-rate" tabindex="0">
-          <div class="card-head"><span class="card-title">Rate</span><button class="copy" type="button" data-copy="val-rate" data-name="Rate">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-rate">231.8</div><span class="unit">/hr</span></div>
-        </div>
-        <div class="card g-acc" tabindex="0">
-          <div class="card-head"><span class="card-title">Seed accuracy</span><button class="copy" type="button" data-copy="val-accuracy" data-name="Seed accuracy">Copy</button></div>
-          <div class="acc-top"><div class="val" id="val-accuracy">88.89%</div><span class="badge badge-bad" id="badge-acc">Below target</span></div>
-          <div class="meter"><div class="meter-fill bad" id="acc-fill"></div><div class="meter-mark"></div></div>
-          <div class="meter-labels"><span>0</span><span>pass 95%</span></div>
-        </div>
-
-        <div class="card g-tot" tabindex="0">
-          <div class="card-head"><span class="card-title">Seed count</span><button class="copy" type="button" data-copy="val-total" data-name="Seed count">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-total">45</div></div>
-        </div>
-        <div class="card g-cor" tabindex="0">
-          <div class="card-head"><span class="card-title">Correct seed</span><button class="copy" type="button" data-copy="val-correct" data-name="Correct seed">Copy</button></div>
-          <div class="val-row"><div class="val" id="val-correct">40</div></div>
-        </div>
-        <div class="card g-err" tabindex="0">
-          <div class="card-head"><span class="card-title">Error count</span><button class="copy" type="button" data-copy="val-error" data-name="Error count">Copy</button></div>
-          <div class="val-row"><div class="val err-bad" id="val-error">5</div></div>
-        </div>
-      </div>
-    </section>
+  <div class="top">
+    <span class="dot"></span><b>ITEM CHECKER</b><span class="sl">/ OUTPUT BOARD</span>
+    <span class="meta">INPUTS<b id="topInputs">0</b></span>
+    <span class="meta">DATE<b id="topDate"></b></span>
   </div>
 
-  <footer class="foot">
-    <span>PH time · UTC+8</span>
-    <span>Valid hours = output ÷ hourly rate · Errors = seed count − correct seed</span>
-  </footer>
+  <div class="bar">
+    <div class="toolbar">
+      <button class="chip-btn" id="modeBtn" type="button">&#9790; Dark</button>
+      <span class="sep"></span>
+      <span id="accSw" style="display:flex;gap:7px"></span>
+      <span class="sep"></span>
+      <span class="lbl">BG</span>
+      <span id="bgSw" style="display:flex;gap:7px"></span>
+    </div>
+    <div class="clock">PH <span id="clock">--:--:--</span></div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <div class="switch">
+      <button class="seg" role="tab" data-view="scan" aria-selected="true" type="button">Item Checker</button>
+      <button class="seg" role="tab" data-view="vh" aria-selected="false" type="button">VH Checker</button>
+      <button class="seg" role="tab" data-view="calc" aria-selected="false" type="button">Size Calculator</button>
+      <button class="seg" role="tab" data-view="timer" aria-selected="false" type="button">Timer</button>
+    </div>
+  </nav>
+
+  <!-- ================= ITEM CHECK ================= -->
+  <section id="v-scan" class="cols">
+    <div class="panel">
+      <div class="ph"><span>Input</span><button class="btn sm" id="exampleBtn" type="button">Example</button></div>
+      <div class="pb">
+        <div class="drop" id="drop">Drop .json / .txt or <label for="file">browse</label><input id="file" type="file" multiple accept=".json,.txt,application/json,text/plain"></div>
+        <div class="ed">
+          <div class="ed-h"><span>response.json</span><span>auto-parse</span></div>
+          <textarea id="ta" spellcheck="false" placeholder="Paste one or more outer-list responses here..."></textarea>
+        </div>
+        <div class="msg" id="msg">&gt; Waiting for JSON.</div>
+        <div class="mini">
+          <div><small>Inputs</small><b id="m-in">0</b></div>
+          <div><small>Products</small><b id="m-prod">0</b></div>
+          <div><small>Seeds</small><b id="m-seed">0</b></div>
+          <div><small>Duplicates</small><b id="m-dup">0</b></div>
+          <div><small>Seed rate</small><b id="m-rate">0.0%</b></div>
+          <div><small>Time (PH)</small><b><span id="m-time">--:--</span><span class="live">&#9679; LIVE</span></b></div>
+        </div>
+        <div class="acts">
+          <button class="btn primary" id="scanBtn" type="button">Scan JSON</button>
+          <button class="btn" id="clearBtn" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">
+        <span>Readouts</span>
+        <span style="display:flex;gap:8px;align-items:center"><span class="badge idle" id="badge">IDLE</span><button class="btn sm" id="copyAll" type="button" disabled>Copy all</button></span>
+      </div>
+      <div class="ro-grid">
+        <div class="rc gauge">
+          <div class="gh"><small>Seed rate</small><button class="btn sm" id="copyRate" type="button">Copy</button></div>
+          <div class="gwrap">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle id="gTrack" cx="100" cy="100" r="78" fill="none" stroke="#242424" stroke-width="14" stroke-linecap="round" transform="rotate(135 100 100)"/>
+              <circle id="gArc" cx="100" cy="100" r="78" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" transform="rotate(135 100 100)"/>
+            </svg>
+            <div class="gv"><b id="gVal">0.0%</b><span id="gSub">SEEDS / PRODUCTS</span></div>
+          </div>
+        </div>
+        <div class="rc"><small>Products</small><div class="v" id="r-prod">&mdash;</div></div>
+        <div class="rc"><small>Unique seeds</small><div class="v" id="r-seed">&mdash;</div></div>
+        <div class="track-row">
+          <div class="t"><i id="tBar"></i></div>
+          <div class="tl"><span id="tL">0 seeds of 0 products</span><span id="tR">&nbsp;</span></div>
+        </div>
+        <div class="rc"><small>Duplicates hidden</small><div class="v" id="r-dup">&mdash;</div></div>
+        <div class="rc"><small>With images</small><div class="v" id="r-img">&mdash;</div></div>
+      </div>
+      <div class="list-h"><span>Seed results</span><span id="listInfo">&nbsp;</span></div>
+      <div id="empty" class="empty"><b>No scan yet</b>Extracted seeds appear here.</div>
+      <div class="seed-list" id="list" hidden></div>
+    </div>
+  </section>
+
+  <!-- ================= VH CHECKER ================= -->
+  <section id="v-vh" hidden>
+    <div class="vh-meta">
+      <span class="kv">Group<b id="meta-group">82529513777</b></span>
+      <span class="kv">Date<b id="meta-date">--</b></span>
+    </div>
+    <div class="cols">
+      <section class="panel" aria-labelledby="h-input">
+        <div class="panel-head">
+          <span class="eyebrow" id="h-input">Input</span>
+          <button class="btn" id="btn-sample" type="button">Example</button>
+        </div>
+        <div class="panel-body">
+          <div class="drop" id="vh-drop">Drop .json / .txt or<button class="browse" id="btn-browse" type="button">browse</button>
+            <input type="file" id="file-input" accept=".json,.txt,application/json,text/plain" hidden>
+          </div>
+          <div class="code">
+            <div class="code-head"><span>response.json</span><span>auto-parse</span></div>
+            <textarea id="json-input" class="json-textarea" spellcheck="false" aria-label="Response JSON" placeholder="Paste the complete JSON here..."></textarea>
+          </div>
+          <div class="status" id="json-status">&rsaquo; Auto-parse active. Paste JSON anytime.</div>
+          <div class="settings">
+            <div class="setting"><label for="in-output">Output</label><input type="number" id="in-output" value="1278" min="0"></div>
+            <div class="setting"><label for="in-valid">Valid hrs</label><input type="number" id="in-valid" value="5.5125" step="0.0001" min="0"></div>
+            <div class="setting"><label for="in-target">Target hrs</label><input type="number" id="in-target" value="7.5" step="0.1" min="0"></div>
+            <div class="setting">
+              <div class="label-row"><label for="in-now">Time (PH)</label><button class="live is-live" id="btn-live" type="button" title="Follow Philippine time (UTC+8)">Live</button></div>
+              <input type="time" id="in-now" value="07:22">
+            </div>
+            <div class="setting"><label for="in-total">Seed count</label><input type="number" id="in-total" value="45" min="0"></div>
+            <div class="setting"><label for="in-correct">Correct seed</label><input type="number" id="in-correct" value="40" min="0"></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-orange" id="btn-parse" type="button">Scan JSON</button>
+            <button class="btn" id="btn-clear" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel readouts" aria-labelledby="h-read">
+        <div class="panel-head">
+          <span class="eyebrow" id="h-read">Readouts</span>
+          <div class="head-tools">
+            <span class="chip s-good" id="chip-status">Scanned</span>
+            <button class="btn" id="btn-copy-all" type="button">Copy all</button>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="card g-hero active" tabindex="0">
+            <div class="card-head"><span class="card-title">Valid hours</span><button class="copy" type="button" data-copy="val-valid" data-name="Valid hours">Copy</button></div>
+            <div class="gauge">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="track" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 100 100)"/>
+                <circle class="arc" id="gauge-arc" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 100 100)"/>
+              </svg>
+              <div class="gauge-center">
+                <div class="gauge-num" id="val-valid">5.5125</div>
+                <div class="gauge-sub" id="gauge-sub">74% of 7.5 h</div>
+              </div>
+            </div>
+          </div>
+          <div class="card g-req" tabindex="0">
+            <div class="card-head"><span class="card-title">Required</span><button class="copy" type="button" data-copy="val-required" data-name="Required hours">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-required">01:59</div></div>
+          </div>
+          <div class="card g-fin" tabindex="0">
+            <div class="card-head"><span class="card-title">Est. finish</span><button class="copy" type="button" data-copy="val-finished" data-name="Est. finish">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-finished">9:15 AM</div></div>
+          </div>
+          <div class="g-bar">
+            <div class="bar" role="progressbar" id="progress-track" aria-label="Valid hours toward target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill" id="bar-fill"></div></div>
+            <div class="bar-meta"><span id="progress-left">0 h done</span><span class="badge badge-bad" id="badge-pct">0% of target</span><span id="progress-right">Target 7.5 h</span></div>
+          </div>
+          <div class="card g-out" tabindex="0">
+            <div class="card-head"><span class="card-title">Output</span><button class="copy" type="button" data-copy="val-output" data-name="Output">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-output">1278</div></div>
+          </div>
+          <div class="card g-rate" tabindex="0">
+            <div class="card-head"><span class="card-title">Rate</span><button class="copy" type="button" data-copy="val-rate" data-name="Rate">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-rate">231.8</div><span class="unit">/hr</span></div>
+          </div>
+          <div class="card g-acc" tabindex="0">
+            <div class="card-head"><span class="card-title">Seed accuracy</span><button class="copy" type="button" data-copy="val-accuracy" data-name="Seed accuracy">Copy</button></div>
+            <div class="acc-top"><div class="val" id="val-accuracy">88.89%</div><span class="badge badge-bad" id="badge-acc">Below target</span></div>
+            <div class="meter"><div class="meter-fill bad" id="acc-fill"></div><div class="meter-mark"></div></div>
+            <div class="meter-labels"><span>0</span><span>pass 95%</span></div>
+          </div>
+          <div class="card g-tot" tabindex="0">
+            <div class="card-head"><span class="card-title">Seed count</span><button class="copy" type="button" data-copy="val-total" data-name="Seed count">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-total">45</div></div>
+          </div>
+          <div class="card g-cor" tabindex="0">
+            <div class="card-head"><span class="card-title">Correct seed</span><button class="copy" type="button" data-copy="val-correct" data-name="Correct seed">Copy</button></div>
+            <div class="val-row"><div class="val" id="val-correct">40</div></div>
+          </div>
+          <div class="card g-err" tabindex="0">
+            <div class="card-head"><span class="card-title">Error count</span><button class="copy" type="button" data-copy="val-error" data-name="Error count">Copy</button></div>
+            <div class="val-row"><div class="val err-bad" id="val-error">5</div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="foot"><span>PH time &middot; UTC+8</span><span>Valid hours = output &divide; hourly rate &middot; Errors = seed count &minus; correct seed</span></footer>
+  </section>
+  <div class="vh-toast" id="toast" role="status" aria-live="polite">Copied to clipboard!</div>
+
+  <!-- ================= CALCULATOR ================= -->
+  <section id="v-calc" class="cols" hidden>
+    <div class="panel">
+      <div class="ph"><span>Product categories</span></div>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>Calculator</span><span id="catName"></span></div>
+      <div class="pb">
+        <div class="sides" id="sides"></div>
+        <div class="acts"><button class="btn primary" id="calcBtn" type="button">Calculate difference &rarr;</button><button class="btn" id="calcReset" type="button">Reset</button></div>
+        <div class="msg err" id="calcMsg"></div>
+        <div class="res"><div class="big" id="resBig">-</div><p id="resExp">Waiting for calculation...</p><p id="resDet"></p></div>
+        <div class="rules" id="rules"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TIMER ================= -->
+  <section id="v-timer" class="cols" hidden>
+    <div class="panel">
+      <div class="ph"><span>Countdown</span><span class="badge idle" id="tBadge">READY</span></div>
+      <div class="pb">
+        <div class="tface" id="tFace"><div class="d" id="tDigits">01:20</div></div>
+        <div class="tf-in">
+          <div class="fld"><label for="tH">Hours</label><div class="fi"><input id="tH" type="number" min="0" max="99"><span class="u">hr</span></div></div>
+          <div class="fld"><label for="tM">Minutes</label><div class="fi"><input id="tM" type="number" min="0" max="999"><span class="u">min</span></div></div>
+          <div class="fld"><label for="tS">Seconds</label><div class="fi"><input id="tS" type="number" min="0" max="999"><span class="u">sec</span></div></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><span class="lbl" style="color:var(--dim);font-size:10px;align-self:center">QUICK SET</span>
+          <button class="btn sm" data-preset="30" type="button">0:30</button><button class="btn sm" data-preset="60" type="button">1:00</button><button class="btn sm" data-preset="80" type="button">1:20</button></div>
+        <div class="acts"><button class="btn primary" id="tGo" type="button">Start</button><button class="btn" id="tStop" type="button" hidden>Stop alarm</button><button class="btn" id="tReset" type="button">Reset</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>Alarm sound</span></div>
+      <div class="pb">
+        <div class="mini" id="snds" style="grid-template-columns:1fr 1fr"></div>
+        <div class="fld" style="margin-top:16px"><label for="tVol">Volume <span id="tVolO">70%</span></label><input id="tVol" type="range" min="0" max="100" value="70" style="width:100%;accent-color:var(--accent)"></div>
+        <p style="color:var(--dim);font-size:11px;margin:0">The timer restarts itself after each alarm. Time left also shows in the tab title.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard!</div>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+  <div class="lbf">
+    <div class="lbs"><img id="lbImg" alt="" referrerpolicy="no-referrer"></div>
+    <div class="lbb"><button class="btn sm" id="lbPrev" type="button">&larr; Prev</button><span id="lbCnt"></span><button class="btn sm" id="lbNext" type="button">Next &rarr;</button><span class="grow" id="lbT"></span><button class="btn sm" id="lbX" type="button">Close &#10005;</button></div>
+  </div>
+</div>
 
 <script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ================= theme: accent / background / clock ================= */
+  const root = document.documentElement;
+  const ACC = ['#7c4dff', '#4dabf7', '#5be28f', '#ffd93d', '#ff6b6b', '#f783ac'];
+  const BGS = [['#0a0a0a', '#111111', '#141414'], ['#0d1117', '#141a22', '#171e27'], ['#0f0a14', '#16101d', '#1a1322'], ['#0a120d', '#101a14', '#131f17'], ['#15151a', '#1b1b22', '#20202a'], ['#f4f4f0', '#ffffff', '#ffffff']];
+  const LIGHT = i => i === BGS.length - 1;
+  function applyBg(i) {
+    const [b, p, c] = BGS[i];
+    root.style.setProperty('--bg', b); root.style.setProperty('--panel', p); root.style.setProperty('--card', c);
+    const l = LIGHT(i);
+    root.dataset.light = l ? '1' : '0';
+    root.style.setProperty('--ink', l ? '#161616' : '#e8e8e8'); root.style.setProperty('--dim', l ? '#6b6b6b' : '#8a8a8a');
+    root.style.setProperty('--line', l ? '#e2e2dc' : '#262626'); root.style.setProperty('--line2', l ? '#c9c9c0' : '#333');
+    document.querySelectorAll('#bgSw .sw').forEach((s, k) => s.setAttribute('aria-pressed', String(k === i)));
+    $('modeBtn').innerHTML = l ? '&#9728; Light' : '&#9790; Dark';
+    store.set('ib-bg', i);
+  }
+  function applyAcc(i) {
+    root.style.setProperty('--accent', ACC[i]);
+    const n = parseInt(ACC[i].slice(1), 16), R = n >> 16 & 255, G = n >> 8 & 255, B = n & 255;
+    root.style.setProperty('--accent-rgb', R + ', ' + G + ', ' + B);
+    root.style.setProperty('--accent-ink', (0.299 * R + 0.587 * G + 0.114 * B) / 255 > 0.6 ? '#101010' : '#fff');
+    document.querySelectorAll('#accSw .sw').forEach((s, k) => s.setAttribute('aria-pressed', String(k === i)));
+    store.set('ib-acc', i);
+  }
+  ACC.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.background = c; b.setAttribute('aria-label', 'Accent ' + c); b.onclick = () => applyAcc(i); $('accSw').appendChild(b); });
+  BGS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw bgs'; b.style.background = c[1]; b.setAttribute('aria-label', 'Background ' + (i + 1)); b.onclick = () => applyBg(i); $('bgSw').appendChild(b); });
+  $('modeBtn').onclick = () => { const cur = +store.get('ib-bg') || 0; applyBg(LIGHT(cur) ? 0 : BGS.length - 1); };
+  applyAcc(Math.min(ACC.length - 1, +store.get('ib-acc') || 0)); applyBg(Math.min(BGS.length - 1, +store.get('ib-bg') || 0));
+
+  const phTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
+  const phDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+  const tickClock = () => { const t = phTime(); $('clock').textContent = t; $('m-time').textContent = t.slice(0, 5); };
+  tickClock(); setInterval(tickClock, 1000); $('topDate').textContent = phDate();
+
+  /* ================= tabs ================= */
+  const baseTitle = { scan: 'Item Checker', vh: 'VH Checker / Output Board', calc: 'Size Calculator', timer: 'Timer' };
+  let view = 'scan';
+  function setView(v) {
+    if (!baseTitle[v]) v = 'scan';
+    view = v;
+    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.view === v)));
+    ['scan', 'vh', 'calc', 'timer'].forEach(k => { $('v-' + k).hidden = k !== v; });
+    store.set('ib-view', v);
+    document.title = baseTitle[v]; timerTitle();
+  }
+  document.querySelectorAll('[data-view]').forEach(t => t.addEventListener('click', () => setView(t.dataset.view)));
+
+  /* ================= ITEM CHECK ================= */
+  const ta = $('ta'), list = $('list'), empty = $('empty');
+  let seeds = [], total = 0, errors = 0, inputs = 0, timer = 0;
+  const NO_TITLE = '(No product title found)';
+  const IMG_KEY = /(img|image|pic|photo|thumb)/i, IMG_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?|#|$)/i;
+  const IMG_HOST = /^https:\/\/outsourcing\.logisticsmngmt\.com(\/[^?#]*)/i, IMG_PATH = /^.*?\.(?:jpe?g|png|gif|webp|avif|bmp|svg)(?![a-z0-9])/i;
+  function fixImg(u) { const m = typeof u === 'string' && u.match(IMG_HOST), p = m && m[1].match(IMG_PATH); return p ? 'https://img.kwcdn.com' + p[0] : u; }
+  const normUrl = s => { s = s.trim(); if (s.startsWith('//')) return 'https:' + s; return /^(https?:\/\/|data:image\/)/i.test(s) ? s : null; };
+  function collectImages(root) {
+    const out = new Set();
+    const walk = (n, hit, d) => {
+      if (d > 7 || out.size >= 24 || n == null) return;
+      if (typeof n === 'string') { const u = normUrl(n); if (u && (hit || u.startsWith('data:') || IMG_EXT.test(u))) out.add(fixImg(u)); }
+      else if (Array.isArray(n)) n.forEach(x => walk(x, hit, d + 1));
+      else if (typeof n === 'object') for (const [k, v] of Object.entries(n)) walk(v, hit || IMG_KEY.test(k), d + 1);
+    };
+    walk(root, false, 0); return [...out];
+  }
+  function extract(data) {
+    const items = data && data.result && data.result.dataList;
+    if (!Array.isArray(items)) throw new Error('Could not find result.dataList in this JSON.');
+    const found = items.filter(i => i && i.dataType === 2).map(i => {
+      const dto = i.badCaseGoodsPairDTO || {};
+      let images = collectImages(dto.goodsInfo); if (!images.length) images = collectImages(dto);
+      return { dataId: i.dataId != null ? i.dataId : '\u2014', jobId: i.jobId != null ? i.jobId : dto.jobId, batchId: i.batchId != null ? i.batchId : dto.batchId,
+        title: (dto.goodsInfo && dto.goodsInfo.goodsTitle) || NO_TITLE, images, bad: new Set() };
+    });
+    return { total: items.length, found };
+  }
+  function splitJson(t) {
+    const out = []; let d = 0, s = -1, inS = false, e = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (inS) { if (e) e = false; else if (c === '\\') e = true; else if (c === '"') inS = false; continue; }
+      if (c === '"') inS = true;
+      else if (c === '{') { if (d === 0) s = i; d++; }
+      else if (c === '}') { d--; if (d === 0 && s >= 0) { out.push(t.slice(s, i + 1)); s = -1; } }
+    }
+    return out;
+  }
+  function markDups(arr) {
+    let lead = null;
+    arr.forEach(s => {
+      const k = s.title === NO_TITLE ? null : s.title.trim().replace(/\s+/g, ' ');
+      if (lead && k !== null && lead.k === k) { s.dup = true; lead.dupN = (lead.dupN || 0) + 1; }
+      else { s.dup = false; s.k = k; s.dupN = 0; lead = s; }
+    });
+  }
+  const setMsg = (t, err) => { $('msg').textContent = '> ' + t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+  const setBadge = (t, kind) => { $('badge').textContent = t; $('badge').className = 'badge' + (kind ? ' ' + kind : ''); };
+
+  function scan() {
+    const text = ta.value.trim();
+    if (!text) { reset(true); return; }
+    let parts;
+    try { JSON.parse(text); parts = [text]; } catch (e) { parts = splitJson(text); }
+    if (!parts.length) { errors = 1; setBadge('ERROR', 'err'); setMsg('Invalid JSON \u2014 check it was copied in full.', true); return; }
+    const all = []; let t = 0, bad = 0, why = '';
+    parts.forEach(p => { try { const r = extract(JSON.parse(p)); r.found.forEach(s => all.push(s)); t += r.total; } catch (e) { bad++; why = e.message; } });
+    inputs = parts.length; total = t; errors = bad;
+    if (bad === parts.length) { setBadge('ERROR', 'err'); setMsg(why || 'Nothing could be read.', true); return; }
+    markDups(all); seeds = all;
+    render();
+    setBadge('SCANNED', '');
+    const u = all.filter(s => !s.dup).length;
+    setMsg(bad ? `Scanned ${parts.length - bad} of ${parts.length} inputs \u2014 ${plural(u, 'seed')} (${bad} failed: ${why})` : `Auto-updated from JSON \u2014 ${plural(u, 'seed')} found.`, !!bad);
+  }
+
+  function countTo(el, to, dec = 0, suf = '') {
+    const f = v => (dec ? v.toFixed(dec) : Math.round(v).toLocaleString()) + suf;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) { el.textContent = f(to); return; }
+    const st = performance.now(); const step = n => { const k = Math.min(1, (n - st) / 700); el.textContent = f(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  }
+  const C = 2 * Math.PI * 78, ARC = C * 0.75;
+  $('gTrack').setAttribute('stroke-dasharray', ARC + ' ' + C);
+  function gauge(p) { const k = Math.max(0, Math.min(100, p)) / 100; $('gArc').setAttribute('stroke-dasharray', (ARC * k) + ' ' + C); $('gArc').style.opacity = k ? 1 : 0; }
+  gauge(0);
+
+  function render() {
+    const uniq = seeds.filter(s => !s.dup), dups = seeds.length - uniq.length;
+    const rate = total ? uniq.length / total * 100 : 0;
+    const imgN = uniq.filter(s => s.images.length).length;
+    $('topInputs').textContent = inputs;
+    $('m-in').textContent = inputs; $('m-prod').textContent = total; $('m-seed').textContent = uniq.length; $('m-dup').textContent = dups; $('m-rate').textContent = rate.toFixed(1) + '%';
+    countTo($('r-prod'), total); countTo($('r-seed'), uniq.length); countTo($('r-dup'), dups); countTo($('r-img'), imgN);
+    countTo($('gVal'), rate, 1, '%'); gauge(rate);
+    $('gSub').textContent = `${uniq.length} SEEDS / ${total} PRODUCTS`;
+    $('tBar').style.width = Math.min(100, rate) + '%'; $('tL').textContent = `${uniq.length} seeds of ${total} products`;
+    $('copyAll').disabled = !uniq.length;
+    $('listInfo').textContent = plural(uniq.length, 'seed') + (dups ? ' \u00b7 ' + plural(dups, 'duplicate') : '');
+    if (!seeds.length) { empty.hidden = false; empty.innerHTML = '<b>No seeds found</b>No items with <code>dataType: 2</code> were found.'; list.hidden = true; list.innerHTML = ''; return; }
+    empty.hidden = true; list.hidden = false;
+    let n = 0, g = 0;
+    list.innerHTML = seeds.map((s, i) => {
+      if (!s.dup) { n++; g = i; }
+      const l = linkFor(s);
+      const th = s.images.length
+        ? `<button type="button" class="th" data-zoom="${i}" aria-label="View images"><img src="${esc(s.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">${s.images.length > 1 ? `<b>+${s.images.length - 1}</b>` : ''}</button>`
+        : '<div class="th none">No img</div>';
+      return `<article class="seed${s.dup ? ' dup' : ''}"${s.dup ? ` data-g="${g}" hidden` : ''}>
+        <a class="sn"${l ? ` href="${esc(l)}" target="_blank" rel="noopener noreferrer"` : ''}>${s.dup ? '&#8627;' : pad(n)}</a>${th}
+        <div><div class="st">${s.dup ? 'Duplicate of ' + pad(n) : 'Seed item'}</div><div class="tt">${esc(s.title)}</div>
+          <div class="idb"><b>ID</b><span>${esc(s.dataId)}</span></div>
+          <div class="sa"><button class="btn sm" data-ct="${i}" type="button">Copy title</button><button class="btn sm" data-ci="${i}" type="button">Copy ID</button>${s.dupN ? `<button class="btn sm" data-dup="${i}" aria-expanded="false" type="button">${plural(s.dupN, 'duplicate')} &#9662;</button>` : ''}</div></div>
+      </article>`;
+    }).join('');
+  }
+  function linkFor(s) {
+    if ([s.jobId, s.batchId, s.dataId].some(v => v == null || v === '' || v === '\u2014')) return null;
+    return 'https://outsourcing.logisticsmngmt.com/next/price-compare/job-label/sim-label?' + new URLSearchParams({ jobId: s.jobId, batchId: s.batchId, jobType: 12, jobCType: 137, dataId: s.dataId });
+  }
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); const o = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(() => { btn.textContent = o; btn.classList.remove('done'); }, 900); }
+    catch (e) { setMsg('Clipboard blocked by the browser \u2014 select and copy manually.', true); }
+  }
+  list.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ct != null) copy(seeds[b.dataset.ct].title, b);
+    else if (b.dataset.ci != null) copy(String(seeds[b.dataset.ci].dataId), b);
+    else if (b.dataset.dup != null) { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(o)); list.querySelectorAll(`.seed.dup[data-g="${b.dataset.dup}"]`).forEach(a => { a.hidden = !o; }); }
+    else if (b.dataset.zoom != null) openLb(seeds[b.dataset.zoom], b);
+  });
+  list.addEventListener('error', e => {
+    const img = e.target; if (!(img instanceof HTMLImageElement)) return;
+    const btn = img.closest('.th'); const s = btn && seeds[btn.dataset.zoom]; if (!s) return;
+    s.bad.add(img.getAttribute('src')); const good = s.images.filter(u => !s.bad.has(u));
+    if (good.length) img.src = good[0];
+    else { const d = document.createElement('div'); d.className = 'th none'; d.textContent = 'No img'; btn.replaceWith(d); }
+  }, true);
+  $('copyAll').onclick = e => copy(seeds.filter(s => !s.dup).map((s, i) => `${i + 1}. ${s.title}\n   Data ID: ${s.dataId}`).join('\n\n'), e.currentTarget);
+  $('copyRate').onclick = e => copy($('gVal').textContent, e.currentTarget);
+
+  function reset(keepMsg) {
+    seeds = []; total = 0; errors = 0; inputs = 0;
+    ['m-in', 'm-prod', 'm-seed', 'm-dup'].forEach(i => $(i).textContent = 0); $('m-rate').textContent = '0.0%'; $('topInputs').textContent = 0;
+    ['r-prod', 'r-seed', 'r-dup', 'r-img'].forEach(i => $(i).innerHTML = '&mdash;');
+    $('gVal').textContent = '0.0%'; $('gSub').textContent = 'SEEDS / PRODUCTS'; gauge(0); $('tBar').style.width = 0; $('tL').textContent = '0 seeds of 0 products';
+    $('copyAll').disabled = true; $('listInfo').innerHTML = '&nbsp;'; list.hidden = true; list.innerHTML = ''; empty.hidden = false; empty.innerHTML = '<b>No scan yet</b>Extracted seeds appear here.';
+    setBadge('IDLE', 'idle'); setMsg('Waiting for JSON.');
+  }
+  $('scanBtn').onclick = scan;
+  $('clearBtn').onclick = () => { ta.value = ''; reset(); ta.focus(); };
+  ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(scan, 450); });
+  $('exampleBtn').onclick = () => {
+    const svg = (t, bg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="${bg}"/><text x="30" y="38" font-size="22" font-family="monospace" font-weight="700" text-anchor="middle" fill="#fff">${t}</text></svg>`);
+    const mk = (id, type, title, imgs) => ({ jobId: 9055, batchId: 115238474, dataId: id, dataType: type, badCaseGoodsPairDTO: { goodsInfo: { goodsTitle: title, imageUrls: imgs } } });
+    ta.value = JSON.stringify({ result: { dataList: [mk(8873283001, 1, 'Example Product A'), mk(8873283010, 2, 'Juste un Clou Bracelet 18K Rose Gold Small', [svg('JC1', '#333'), svg('JC2', '#777')]), mk(8873283011, 2, 'Juste un Clou Bracelet 18K Rose Gold Small', []), mk(8873283020, 1, 'Example Product C'), mk(8873283030, 2, 'Example Seed D (no images)')] } }, null, 2);
+    scan();
+  };
+  async function loadFiles(files) {
+    const texts = []; for (const f of files) texts.push(await f.text());
+    ta.value = [ta.value.trim(), ...texts].filter(Boolean).join('\n\n'); scan();
+  }
+  $('file').addEventListener('change', async e => { if (e.target.files.length) await loadFiles([...e.target.files]); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', async e => { if (e.dataTransfer.files.length) await loadFiles([...e.dataTransfer.files]); });
+
+  /* lightbox */
+  const lb = $('lb'); let lbS = null, lbL = [], lbI = 0, lbTrig = null;
+  function showLb() { $('lbImg').src = lbL[lbI]; $('lbCnt').textContent = `${lbI + 1} / ${lbL.length}`; $('lbPrev').disabled = $('lbNext').disabled = lbL.length < 2; }
+  function openLb(s, trig) { lbS = s; lbL = s.images.filter(u => !s.bad.has(u)); if (!lbL.length) return; lbI = 0; lbTrig = trig; $('lbT').textContent = s.title; lb.hidden = false; showLb(); $('lbX').focus(); }
+  function closeLb() { lb.hidden = true; $('lbImg').removeAttribute('src'); if (lbTrig && lbTrig.isConnected) lbTrig.focus(); }
+  $('lbX').onclick = closeLb; lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+  $('lbPrev').onclick = () => { lbI = (lbI - 1 + lbL.length) % lbL.length; showLb(); };
+  $('lbNext').onclick = () => { lbI = (lbI + 1) % lbL.length; showLb(); };
+  document.addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') $('lbPrev').click(); else if (e.key === 'ArrowRight') $('lbNext').click(); });
+
+  reset();
+
+  /* ================= SIZE CALCULATOR ================= */
+  const L = (id, label, unit) => ({ id, label, unit });   // unit: 'len' = cm/inch select, 'g' = grams
+  const CATS = {
+    bag: { name: 'Bags', fields: [L('length', 'Length', 'len'), L('width', 'Width', 'len'), L('height', 'Height', 'len')], rule: '0.8 < Right volume / Left volume < 1.2 \u2192 Same. Inch values are converted automatically (1 inch = 2.54 cm).' },
+    clothing: { name: 'Clothing Fabric Weight', fields: [L('w', 'Weight', 'g')], rule: 'Left \u2264 200 g: Right \u2265 Left \u00d7 0.95. Left > 200 g: Right \u2265 Left \u2212 10. Right > Left is directly Same.' },
+    metal: { name: 'Precious Metal Weight', fields: [L('w', 'Weight', 'g')], rule: '0.9 < Right / Left < 1.1 \u2192 Same.' },
+    accessory: { name: 'Accessory Size', fields: [L('s', 'Size', 'len')], rule: '0.9 < Right / Left < 1.1 \u2192 Same.' },
+    belt: { name: 'Belts & Ropes', fields: [L('width', 'Width', 'len'), L('thick', 'Thickness', 'len'), L('length', 'Length', 'len')], rule: 'Width and thickness: 0.9 < ratio < 1.1. Length: difference < 30 cm and 0.8 < ratio < 1.2. Empty rows are skipped.' },
+    warehouse: { name: 'Warehouse Weight', fields: [L('w', 'Warehouse weight', 'g')], rule: 'Left < 1000 g: Right \u2265 Left \u00d7 85%. Left \u2265 1000 g: Right \u2265 Left \u2212 150 g. Missing on either side \u2192 ignored.' }
+  };
+  let cat = 'bag';
+  const cats = $('cats');
+  Object.entries(CATS).forEach(([k, c], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat'; b.dataset.k = k;
+    b.innerHTML = `<span>${pad(i + 1)} &nbsp;${esc(c.name)}</span><span>&rarr;</span>`; b.onclick = () => { cat = k; buildCalc(); }; cats.appendChild(b);
+  });
+  function buildCalc() {
+    const c = CATS[cat];
+    cats.querySelectorAll('.cat').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === cat)));
+    $('catName').textContent = c.name; $('rules').textContent = c.rule;
+    $('sides').innerHTML = ['left', 'right'].map(sd => `<div class="side"><h4>${sd === 'left' ? '\u2190 Left item' : 'Right item \u2192'}</h4>${c.fields.map(f => `<div class="fld"><label for="c-${sd}-${f.id}">${f.label}</label><div class="fi"><input id="c-${sd}-${f.id}" type="number" step="0.1" data-sd="${sd}" data-f="${f.id}">${f.unit === 'len' ? `<select data-u="c-${sd}-${f.id}"><option>cm</option><option>inch</option></select>` : '<span class="u">g</span>'}</div></div>`).join('')}</div>`).join('');
+    $('sides').querySelectorAll('select').forEach(s => s.addEventListener('change', () => { const inp = $(s.dataset.u), v = parseFloat(inp.value); if (!isNaN(v)) inp.value = (s.value === 'inch' ? v / 2.54 : v * 2.54).toFixed(2); }));
+    resetCalc();
+  }
+  function resetCalc() { $('sides').querySelectorAll('input').forEach(i => i.value = ''); $('calcMsg').textContent = ''; $('resBig').textContent = '-'; $('resBig').className = 'big'; $('resExp').textContent = 'Waiting for calculation...'; $('resDet').textContent = ''; }
+  const cv = (sd, f) => { const el = $(`c-${sd}-${f}`), u = $sel(el); let v = parseFloat(el.value) || 0; if (u && u.value === 'inch') v *= 2.54; return v; };
+  const $sel = el => el.parentElement.querySelector('select');
+  const nf = x => +x.toFixed(2);
+  function calc() {
+    $('calcMsg').textContent = '';
+    let ok = false, ign = false, det = '';
+    const g = (sd, f) => cv(sd, f);
+    if (cat === 'bag') {
+      const l = ['length', 'width', 'height'].map(f => g('left', f)), r = ['length', 'width', 'height'].map(f => g('right', f));
+      if (![...l, ...r].every(Boolean)) { $('calcMsg').textContent = 'Please enter all values.'; return; }
+      const lv = l[0] * l[1] * l[2], rv = r[0] * r[1] * r[2], q = rv / lv; ok = q > 0.8 && q < 1.2;
+      det = `Left volume=${lv.toFixed(2)} cm\u00b3, Right volume=${rv.toFixed(2)} cm\u00b3, Ratio=${q.toFixed(3)}`;
+    } else if (cat === 'clothing') {
+      const l = g('left', 'w'), r = g('right', 'w'); if (!(l && r)) { $('calcMsg').textContent = 'Please enter all values.'; return; }
+      det = `Left=${l} g, Right=${r} g`;
+      if (r > l) { ok = true; det += ' \u2192 Right > Left, directly same'; }
+      else if (l <= 200) { ok = r >= l * 0.95; det += ` \u2192 Need Right \u2265 ${(l * 0.95).toFixed(1)} g`; }
+      else { ok = r >= l - 10; det += ` \u2192 Need Right \u2265 ${(l - 10).toFixed(1)} g`; }
+    } else if (cat === 'metal' || cat === 'accessory') {
+      const f = cat === 'metal' ? 'w' : 's', l = g('left', f), r = g('right', f); if (!(l && r)) { $('calcMsg').textContent = 'Please enter all values.'; return; }
+      const q = r / l; ok = q > 0.9 && q < 1.1; det = `Left=${nf(l)}, Right=${nf(r)}, Ratio=${q.toFixed(3)}`;
+    } else if (cat === 'warehouse') {
+      const l = g('left', 'w'), r = g('right', 'w');
+      if (!(l > 0 && r > 0)) { ign = true; det = 'Warehouse weight is missing on one side.'; }
+      else { const big = l >= 1000, need = big ? l - 150 : l * 0.85; ok = r >= need - 1e-9; det = `Left=${nf(l)} g (${big ? '\u2265' : '<'} 1000 g), Right=${nf(r)} g \u2192 Need Right \u2265 ${nf(need)} g`; }
+    } else if (cat === 'belt') {
+      const parts = []; ok = true;
+      [['width', 'Width'], ['thick', 'Thickness']].forEach(([f, n]) => { const l = g('left', f), r = g('right', f); if (l && r) { const q = r / l, p = q > 0.9 && q < 1.1; ok = ok && p; parts.push(`${n} ratio=${q.toFixed(2)} (${p ? 'pass' : 'fail'})`); } else parts.push(n + ' not entered'); });
+      const l = g('left', 'length'), r = g('right', 'length');
+      if (l && r) { const d = Math.abs(r - l), q = r / l, p = d < 30 && q > 0.8 && q < 1.2; ok = ok && p; parts.push(`Length diff=${d.toFixed(1)} cm, ratio=${q.toFixed(2)} (${p ? 'pass' : 'fail'})`); } else parts.push('Length not entered');
+      det = parts.join(' | ');
+    }
+    $('resBig').textContent = ign ? 'Ignored' : ok ? 'Same' : 'Not Same';
+    $('resBig').className = 'big' + (ign ? '' : ok ? ' same' : ' diff');
+    $('resExp').textContent = ign ? 'This comparison is not applied.' : ok ? 'Left and right item data are within the allowed range.' : 'Data exceeds the allowed difference range.';
+    $('resDet').textContent = det;
+  }
+  $('calcBtn').onclick = calc; $('calcReset').onclick = resetCalc;
+  $('sides').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calc(); } });
+  buildCalc();
+
+  /* ================= TIMER ================= */
+  const F = [$('tH'), $('tM'), $('tS')], vol = $('tVol');
+  const SND = [['digital', 'Digital', 'Triple beep'], ['chime', 'Chime', 'Falling bells'], ['bell', 'Bell', 'Deep strike'], ['arcade', 'Arcade', 'Coin arpeggio']];
+  let tState = 'idle', tTotal = 80000, tRem = 80000, tEnd = 0, tInt = 0, ctx = null, alarm = store.get('ib-alarm') || 'digital';
+  $('snds').innerHTML = SND.map(([k, n, d]) => `<div><label style="cursor:pointer;display:block"><input type="radio" name="alarm" value="${k}"${k === alarm ? ' checked' : ''}> <b>${n}</b><small style="margin-top:2px">${d}</small></label><button class="btn sm" data-play="${k}" type="button" style="margin-top:6px">&#9654; Play</button></div>`).join('');
+  const tone = (c, d, f, t, len, type, v) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(d); o.start(t); o.stop(t + len + .05); };
+  const SOUNDS = {
+    digital: (c, d, t) => { for (let i = 0; i < 3; i++) tone(c, d, 1000, t + i * .2, .12, 'square', .25); },
+    chime: (c, d, t) => { [1318.5, 1046.5, 784].forEach((f, i) => tone(c, d, f, t + i * .32, 1.1, 'sine', .28)); },
+    bell: (c, d, t) => { [0, 1].forEach(k => [1, 2.76, 5.4].forEach((r, i) => tone(c, d, 520 * r, t + k * .95, 1.6 / (1 + i * .6), 'sine', .3 / (1 + i)))); },
+    arcade: (c, d, t) => { [523.25, 659.25, 784, 1046.5, 1318.5].forEach((f, i) => tone(c, d, f, t + i * .09, .1, 'square', .2)); }
+  };
+  function play(k) {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; if (!ctx) ctx = new A(); if (ctx.state === 'suspended') ctx.resume();
+    const m = ctx.createGain(); m.gain.value = Math.pow(vol.value / 100, 2); m.connect(ctx.destination); SOUNDS[k](ctx, m, ctx.currentTime + .03); setTimeout(() => { try { m.disconnect(); } catch (e) {} }, 4000);
+  }
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { document.querySelector(`input[name=alarm][value=${b.dataset.play}]`).checked = true; alarm = b.dataset.play; store.set('ib-alarm', alarm); play(alarm); });
+  document.querySelectorAll('input[name=alarm]').forEach(r => r.onchange = () => { alarm = r.value; store.set('ib-alarm', alarm); });
+  vol.oninput = () => { $('tVolO').textContent = vol.value + '%'; };
+  const MAXS = 99 * 3600 + 59 * 60 + 59;
+  const readS = () => { const n = e => Math.max(0, parseInt(e.value, 10) || 0); return Math.min(MAXS, n(F[0]) * 3600 + n(F[1]) * 60 + n(F[2])); };
+  const writeS = s => { F[0].value = Math.floor(s / 3600); F[1].value = Math.floor(s % 3600 / 60); F[2].value = s % 60; };
+  const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ':' : '') + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
+  function timerTitle() { if (view !== 'timer' && tState === 'idle') { document.title = baseTitle[view]; return; } document.title = tState === 'running' ? fmt(tRem) + ' \u00b7 Timer' : tState === 'paused' ? '\u23f8 ' + fmt(tRem) + ' \u00b7 Timer' : baseTitle[view]; }
+  function tRender() {
+    const idle = tState === 'idle';
+    $('tDigits').textContent = fmt(idle ? tTotal : tRem);
+    $('tFace').className = 'tface' + (tState === 'running' ? (tRem <= 10000 ? ' low' : ' run') : '');
+    $('tBadge').textContent = { idle: 'READY', running: 'RUNNING', paused: 'PAUSED' }[tState]; $('tBadge').className = 'badge' + (tState === 'running' ? '' : tState === 'paused' ? ' err' : ' idle');
+    $('tGo').textContent = tState === 'running' ? 'Pause' : tState === 'paused' ? 'Resume' : 'Start'; $('tGo').disabled = idle && tTotal <= 0;
+    $('tReset').disabled = idle; F.forEach(i => i.disabled = !idle); document.querySelectorAll('[data-preset]').forEach(b => b.disabled = !idle);
+    timerTitle();
+  }
+  function tTick() {
+    if (tState !== 'running') return;
+    tRem = tEnd - Date.now();
+    if (tRem <= 0) { play(alarm); tEnd += tTotal; if (tEnd <= Date.now()) tEnd = Date.now() + tTotal; tRem = tEnd - Date.now(); }
+    tRender();
+  }
+  $('tGo').onclick = () => {
+    if (tState === 'running') { tRem = Math.max(0, tEnd - Date.now()); tState = 'paused'; clearInterval(tInt); }
+    else { if (tState === 'idle') { tTotal = readS() * 1000; if (tTotal <= 0) return; tRem = tTotal; } tEnd = Date.now() + tRem; tState = 'running'; clearInterval(tInt); tInt = setInterval(tTick, 250); play && ctx === null && (() => { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); })(); }
+    tRender();
+  };
+  $('tReset').onclick = () => { clearInterval(tInt); tState = 'idle'; tTotal = tRem = readS() * 1000; tRender(); };
+  F.forEach(f => { f.addEventListener('input', () => { if (tState === 'idle') { tTotal = tRem = readS() * 1000; tRender(); } }); f.addEventListener('focus', () => f.select()); });
+  document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { writeS(+b.dataset.preset); tTotal = tRem = readS() * 1000; tRender(); });
+  writeS(80); tRender();
+  setView(store.get('ib-view') || 'scan');
+})();
+</script>
+<script>
+(function () {
   var SAMPLE_JSON = {
     result: {
-      curPageList: [
-        {
-          date: "2026-11-28~2026-11-28",
-          groupId: 82529513777,
-          markedSeedCount: 45,
-          markedDataCountHour: 231.8367,
-          markedDataCount: 1278,
-          markedSeedAccuracyCount: 40
-        }
-      ],
-      summaryData: {
-        markedSeedCount: 45,
-        markedDataCountHour: 231.8367,
-        markedDataCount: 1278
-      }
+      curPageList: [{ date: "2026-11-28~2026-11-28", groupId: 82529513777, markedSeedCount: 45, markedDataCountHour: 231.8367, markedDataCount: 1278, markedSeedAccuracyCount: 40 }],
+      summaryData: { markedSeedCount: 45, markedDataCountHour: 231.8367, markedDataCount: 1278 }
     },
     success: true,
     errorCode: 1000000
   };
-
+  var root = document.getElementById('v-vh');
   var $ = function (id) { return document.getElementById(id); };
-  var parseTimer = null;
-  var toastTimer = null;
+  var parseTimer = null, toastTimer = null;
 
   function showToast(msg) {
     var t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
+    t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
   }
-
   function fallbackCopy(text, onSuccess) {
     var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(ta);
-    if (ok) { if (onSuccess) onSuccess(); }
-    else { showToast('Select and copy manually: ' + text); }
+    if (ok) { if (onSuccess) onSuccess(); } else { showToast('Select and copy manually: ' + text); }
   }
-
   function copyText(text, onSuccess) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(onSuccess).catch(function () { fallbackCopy(text, onSuccess); });
-    } else {
-      fallbackCopy(text, onSuccess);
-    }
+    } else { fallbackCopy(text, onSuccess); }
   }
-
   function selectCard(card) {
-    document.querySelectorAll('.card').forEach(function (c) { c.classList.remove('active'); });
+    root.querySelectorAll('.card').forEach(function (c) { c.classList.remove('active'); });
     card.classList.add('active');
   }
-
   function copyAllReport() {
     var summary = [
       'CURRENT OUTPUT: ' + $('val-output').textContent,
@@ -461,13 +948,11 @@
     ].join('\n');
     copyText(summary, function () { showToast('Copied full summary to clipboard!'); });
   }
-
   function setStatus(cls, msg) {
     var el = $('json-status');
     el.className = 'status' + (cls ? ' ' + cls : '');
     el.textContent = '› ' + msg;
   }
-
   function setChip(text, state) {
     var c = $('chip-status');
     c.textContent = text;
@@ -484,21 +969,17 @@
         (parsed && parsed.result && parsed.result.summaryData) ||
         parsed;
       if (!row || typeof row !== 'object') throw new Error('Could not find metric fields in JSON.');
-
       var output = Number(row.markedDataCount != null ? row.markedDataCount : 0);
       var hourlyRate = Number(row.markedDataCountHour != null ? row.markedDataCountHour : 0);
       var validHours = hourlyRate > 0 ? (output / hourlyRate) : Number(row.validHours != null ? row.validHours : 0);
       var correctSeed = Number(row.markedSeedAccuracyCount != null ? row.markedSeedAccuracyCount : 0);
       var seedCount = Number(row.markedSeedCount != null ? row.markedSeedCount : 0);
-
       $('in-output').value = output;
       $('in-valid').value = Number(validHours.toFixed(4));
       $('in-correct').value = correctSeed;
       $('in-total').value = seedCount;
-
       $('meta-group').textContent = row.groupId ? String(row.groupId) : 'Custom';
       $('meta-date').textContent = row.date ? String(row.date) : '--';
-
       recalculate();
       setStatus('', 'Auto-updated from JSON.');
       setChip('Scanned', 'good');
@@ -510,12 +991,10 @@
       }
     }
   }
-
   function scheduleParse(ms) {
     clearTimeout(parseTimer);
     parseTimer = setTimeout(function () { applyJson(false); }, ms);
   }
-
   function fmtHours(n) { return n.toFixed(4).replace(/\.?0+$/, ''); }
 
   function recalculate() {
@@ -544,18 +1023,15 @@
 
     var remainingHrs = Math.max(0, targetHrs - validHrs);
     var remMins = Math.round(remainingHrs * 60);
-    $('val-required').textContent =
-      String(Math.floor(remMins / 60)).padStart(2, '0') + ':' + String(remMins % 60).padStart(2, '0');
+    $('val-required').textContent = String(Math.floor(remMins / 60)).padStart(2, '0') + ':' + String(remMins % 60).padStart(2, '0');
 
     var parts = nowTime.split(':').map(Number);
     var finish = (parts[0] * 60 + parts[1] + remMins) % (24 * 60);
-    var h24 = Math.floor(finish / 60);
-    var h12 = h24 % 12 || 12;
+    var h24 = Math.floor(finish / 60), h12 = h24 % 12 || 12;
     $('val-finished').textContent = h12 + ':' + String(finish % 60).padStart(2, '0') + ' ' + (h24 >= 12 ? 'PM' : 'AM');
 
     $('val-total').textContent = totalSeed;
     $('val-correct').textContent = correctSeed;
-
     var errorCount = Math.max(0, totalSeed - correctSeed);
     var ev = $('val-error');
     ev.textContent = errorCount;
@@ -563,9 +1039,7 @@
 
     var acc = totalSeed > 0 ? (correctSeed / totalSeed) * 100 : 0;
     $('val-accuracy').textContent = acc.toFixed(2) + '%';
-
-    var b = $('badge-acc');
-    var state;
+    var b = $('badge-acc'), state;
     if (totalSeed === 0) { b.className = 'badge badge-warn'; b.textContent = 'No seeds'; state = 'warn'; }
     else if (acc >= 95) { b.className = 'badge badge-good'; b.textContent = 'Passing (≥95%)'; state = 'good'; }
     else if (acc >= 90) { b.className = 'badge badge-warn'; b.textContent = 'Watch (<95%)'; state = 'warn'; }
@@ -578,28 +1052,16 @@
   function loadFile(file) {
     if (!file) return;
     var r = new FileReader();
-    r.onload = function () {
-      $('json-input').value = String(r.result || '');
-      applyJson(true);
-    };
-    r.onerror = function () {
-      setStatus('error', 'Could not read that file.');
-      setChip('Error', 'bad');
-    };
+    r.onload = function () { $('json-input').value = String(r.result || ''); applyJson(true); };
+    r.onerror = function () { setStatus('error', 'Could not read that file.'); setChip('Error', 'bad'); };
     r.readAsText(file);
   }
 
-  // Wiring
-  ['in-output', 'in-valid', 'in-target', 'in-correct', 'in-total'].forEach(function (id) {
-    $(id).addEventListener('input', recalculate);
-  });
+  ['in-output', 'in-valid', 'in-target', 'in-correct', 'in-total'].forEach(function (id) { $(id).addEventListener('input', recalculate); });
   $('json-input').addEventListener('paste', function () { scheduleParse(10); });
   $('json-input').addEventListener('input', function () { scheduleParse(120); });
   $('btn-parse').addEventListener('click', function () { applyJson(true); });
-  $('btn-sample').addEventListener('click', function () {
-    $('json-input').value = JSON.stringify(SAMPLE_JSON, null, 4);
-    applyJson(true);
-  });
+  $('btn-sample').addEventListener('click', function () { $('json-input').value = JSON.stringify(SAMPLE_JSON, null, 4); applyJson(true); });
   $('btn-clear').addEventListener('click', function () {
     clearTimeout(parseTimer);
     $('json-input').value = '';
@@ -607,237 +1069,57 @@
     setChip('Idle', '');
   });
   $('btn-copy-all').addEventListener('click', copyAllReport);
-
   $('btn-browse').addEventListener('click', function () { $('file-input').click(); });
-  $('file-input').addEventListener('change', function (e) {
-    loadFile(e.target.files && e.target.files[0]);
-    e.target.value = '';
-  });
-  var drop = $('drop');
-  ['dragenter', 'dragover'].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
-  });
-  ['dragleave', 'drop'].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
-  });
-  drop.addEventListener('drop', function (e) {
-    loadFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
-  });
+  $('file-input').addEventListener('change', function (e) { loadFile(e.target.files && e.target.files[0]); e.target.value = ''; });
+  var drop = $('vh-drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { loadFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
 
-  document.querySelectorAll('.card').forEach(function (card) {
+  root.querySelectorAll('.card').forEach(function (card) {
     card.addEventListener('click', function () { selectCard(card); });
     card.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        if (e.target !== card) return;
-        e.preventDefault();
-        selectCard(card);
-      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); selectCard(card); }
     });
   });
-  document.querySelectorAll('.copy').forEach(function (btn) {
+  root.querySelectorAll('.copy').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      var val = $(btn.getAttribute('data-copy')).textContent;
-      var name = btn.getAttribute('data-name');
+      var val = $(btn.getAttribute('data-copy')).textContent, name = btn.getAttribute('data-name');
       copyText(val, function () {
-        btn.textContent = 'Copied';
-        btn.classList.add('done');
+        btn.textContent = 'Copied'; btn.classList.add('done');
         showToast('Copied ' + name + ': ' + val);
         setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1400);
       });
     });
   });
 
-  // Theme: dark/light mode + accent color, saved in the browser when possible.
-  var ACCENTS = [
-    { id: 'amber', name: 'Amber', c: '#ffb347' },
-    { id: 'cyan', name: 'Cyan', c: '#4dd8ff' },
-    { id: 'violet', name: 'Violet', c: '#b794ff' },
-    { id: 'green', name: 'Green', c: '#5ef2a0' },
-    { id: 'rose', name: 'Rose', c: '#ff7aa8' }
-  ];
-  var THEME_KEY = 'vh-board-theme';
-  var BGS = [
-    { id: 'black', name: 'Black', c: '#000000' },
-    { id: 'slate', name: 'Slate', c: '#14171c' },
-    { id: 'navy', name: 'Navy', c: '#0a1220' },
-    { id: 'forest', name: 'Forest', c: '#0b1510' },
-    { id: 'plum', name: 'Plum', c: '#170e1b' },
-    { id: 'paper', name: 'Paper', c: '#f3eee3' },
-    { id: 'sky', name: 'Sky', c: '#e8eff8' }
-  ];
-  var theme = { mode: 'dark', accent: 'amber', custom: '#ffb347', bg: 'default', bgCustom: '#0a0b0b' };
-
-  function hexToRgb(h) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(h || '');
-    if (!m) return [255, 179, 71];
-    var n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  function toHex(a) {
-    return '#' + a.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join('');
-  }
-  function mix(a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); }
-  function luma(a) { return (0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]) / 255; }
-
-  function applyTheme() {
-    var root = document.documentElement;
-    var bgHex = null;
-    if (theme.bg === 'custom') bgHex = theme.bgCustom;
-    else if (theme.bg !== 'default') {
-      var pb = BGS.filter(function (x) { return x.id === theme.bg; })[0];
-      bgHex = pb ? pb.c : null;
-    }
-    var light = bgHex ? luma(hexToRgb(bgHex)) > 0.55 : theme.mode === 'light';
-    root.setAttribute('data-mode', light ? 'light' : 'dark');
-
-    var surf = ['--bg', '--panel', '--card', '--field', '--code', '--line', '--line-2', '--track', '--hover'];
-    if (bgHex) {
-      var b = hexToRgb(bgHex), W = [255, 255, 255], K = [0, 0, 0];
-      var set = function (k, a) { root.style.setProperty(k, toHex(a)); };
-      set('--bg', b);
-      if (light) {
-        set('--panel', mix(b, W, 0.7)); set('--card', mix(b, W, 0.4)); set('--field', mix(b, W, 0.7)); set('--code', mix(b, W, 0.8));
-        set('--line', mix(b, K, 0.1)); set('--line-2', mix(b, K, 0.2)); set('--track', mix(b, K, 0.08)); set('--hover', mix(b, K, 0.05));
-      } else {
-        set('--panel', mix(b, W, 0.04)); set('--card', mix(b, W, 0.08)); set('--field', mix(b, K, 0.2)); set('--code', mix(b, K, 0.35));
-        set('--line', mix(b, W, 0.12)); set('--line-2', mix(b, W, 0.2)); set('--track', mix(b, W, 0.14)); set('--hover', mix(b, W, 0.12));
-      }
-    } else {
-      surf.forEach(function (k) { root.style.removeProperty(k); });
-    }
-
-    var base = theme.custom;
-    if (theme.accent !== 'custom') {
-      base = (ACCENTS.filter(function (x) { return x.id === theme.accent; })[0] || ACCENTS[0]).c;
-    }
-    var rgb = hexToRgb(base);
-    var main = light ? mix(rgb, [0, 0, 0], 0.3) : rgb;
-    var hover = light ? mix(main, [0, 0, 0], 0.15) : mix(main, [255, 255, 255], 0.25);
-    var deep = light ? mix(main, [255, 255, 255], 0.5) : mix(main, [0, 0, 0], 0.5);
-    root.style.setProperty('--orange', toHex(main));
-    root.style.setProperty('--accent-rgb', main.map(Math.round).join(', '));
-    root.style.setProperty('--accent-hover', toHex(hover));
-    root.style.setProperty('--accent-dark', toHex(deep));
-    root.style.setProperty('--accent-ink', luma(main) > 0.6 ? '#101010' : '#ffffff');
-
-    $('btn-mode').textContent = light ? '\u2600 Light' : '\u263E Dark';
-    document.querySelectorAll('.swatch[data-accent]').forEach(function (el) {
-      el.setAttribute('aria-pressed', el.getAttribute('data-accent') === theme.accent ? 'true' : 'false');
-    });
-    document.querySelectorAll('.swatch[data-bg]').forEach(function (el) {
-      el.setAttribute('aria-pressed', el.getAttribute('data-bg') === theme.bg ? 'true' : 'false');
-      if (el.getAttribute('data-bg') === 'default') el.style.setProperty('--sw', theme.mode === 'light' ? '#eef1ef' : '#0a0b0b');
-    });
-    $('custom-wrap').classList.toggle('on', theme.accent === 'custom');
-    $('bg-custom-wrap').classList.toggle('on', theme.bg === 'custom');
-    $('in-custom').value = theme.custom;
-    $('in-bgcustom').value = theme.bgCustom;
-  }
-
-  function saveTheme() {
-    try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (e) {}
-  }
-
-  function initTheme() {
-    var hexRe = /^#[0-9a-f]{6}$/i;
-    try {
-      var saved = JSON.parse(localStorage.getItem(THEME_KEY) || 'null');
-      if (saved && typeof saved === 'object') {
-        if (saved.mode === 'light' || saved.mode === 'dark') theme.mode = saved.mode;
-        if (typeof saved.custom === 'string' && hexRe.test(saved.custom)) theme.custom = saved.custom;
-        if (typeof saved.bgCustom === 'string' && hexRe.test(saved.bgCustom)) theme.bgCustom = saved.bgCustom;
-        if (saved.accent === 'custom' || ACCENTS.some(function (x) { return x.id === saved.accent; })) theme.accent = saved.accent;
-        if (saved.bg === 'default' || saved.bg === 'custom' || BGS.some(function (x) { return x.id === saved.bg; })) theme.bg = saved.bg;
-      }
-    } catch (e) {}
-
-    var wrap = $('swatches');
-    ACCENTS.forEach(function (a) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      b.style.setProperty('--sw', a.c);
-      b.setAttribute('data-accent', a.id);
-      b.setAttribute('aria-label', a.name + ' accent');
-      b.title = a.name;
-      b.addEventListener('click', function () { theme.accent = a.id; applyTheme(); saveTheme(); });
-      wrap.appendChild(b);
-    });
-
-    var bgWrap = $('bg-swatches');
-    [{ id: 'default', name: 'Default', c: '#0a0b0b' }].concat(BGS).forEach(function (a) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      b.style.setProperty('--sw', a.c);
-      b.setAttribute('data-bg', a.id);
-      b.setAttribute('aria-label', a.name + ' background');
-      b.title = a.name + ' background';
-      b.addEventListener('click', function () { theme.bg = a.id; applyTheme(); saveTheme(); });
-      bgWrap.appendChild(b);
-    });
-
-    $('btn-mode').addEventListener('click', function () {
-      var nowLight = document.documentElement.getAttribute('data-mode') === 'light';
-      theme.mode = nowLight ? 'dark' : 'light';
-      theme.bg = 'default';
-      applyTheme(); saveTheme();
-    });
-    $('in-custom').addEventListener('input', function (e) {
-      theme.custom = e.target.value; theme.accent = 'custom';
-      applyTheme(); saveTheme();
-    });
-    $('in-bgcustom').addEventListener('input', function (e) {
-      theme.bgCustom = e.target.value; theme.bg = 'custom';
-      applyTheme(); saveTheme();
-    });
-    applyTheme();
-  }
-  initTheme();
-
-  // Live Philippine time (UTC+8, no daylight saving), independent of the device's time zone.
+  // Live Philippine time (UTC+8), independent of the device time zone
   var live = true;
   function pad(n) { return String(n).padStart(2, '0'); }
-  function phParts() {
+  function phNow() {
     var d = new Date();
     var ph = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + 8 * 3600000);
-    return { h: ph.getHours(), m: ph.getMinutes(), s: ph.getSeconds() };
+    return pad(ph.getHours()) + ':' + pad(ph.getMinutes());
   }
-  function phTime() { var p = phParts(); return pad(p.h) + ':' + pad(p.m); }
-
   function updateLiveUi() {
     var b = $('btn-live');
     b.classList.toggle('is-live', live);
     b.textContent = live ? 'Live' : 'Resume';
   }
-
   function tick() {
-    var p = phParts();
-    $('ph-clock').textContent = 'PH ' + pad(p.h) + ':' + pad(p.m) + ':' + pad(p.s);
     if (!live) return;
-    var v = pad(p.h) + ':' + pad(p.m);
-    if ($('in-now').value !== v) {
-      $('in-now').value = v;
-      recalculate();
-    }
+    var v = phNow();
+    if ($('in-now').value !== v) { $('in-now').value = v; recalculate(); }
   }
-
-  $('in-now').addEventListener('input', function () {
-    live = false;
-    updateLiveUi();
-    recalculate();
-  });
-  $('btn-live').addEventListener('click', function () {
-    live = true;
-    updateLiveUi();
-    tick();
-  });
-
-  $('in-now').value = phTime();
-  tick();
+  $('in-now').addEventListener('input', function () { live = false; updateLiveUi(); recalculate(); });
+  $('btn-live').addEventListener('click', function () { live = true; updateLiveUi(); tick(); });
+  $('in-now').value = phNow();
   setInterval(tick, 1000);
 
   $('json-input').value = JSON.stringify(SAMPLE_JSON, null, 4);
   applyJson(false);
+})();
 </script>
+</body>
+</html>
